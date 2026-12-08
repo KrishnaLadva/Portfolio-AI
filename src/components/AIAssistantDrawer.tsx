@@ -106,9 +106,9 @@ export default function AIAssistantDrawer({
           type="button"
           onClick={() => onOpenChange(true)}
           aria-label="Open AI Portfolio Assistant"
-          className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-xl bg-[#18181B] px-3.5 py-2.5 text-xs font-medium text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[#27272A] sm:right-5 sm:bottom-5 sm:px-4 sm:py-3 sm:text-sm"
+          className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-xl border border-[#29212b] bg-[#fff19e] px-3.5 py-2.5 text-xs font-semibold text-[#29212b] shadow-[3px_4px_0_#29212b] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#f6b7cb] sm:right-5 sm:bottom-5 sm:px-4 sm:py-3 sm:text-sm"
         >
-          <MessageSquareText className="h-4 w-4 text-[#60A5FA]" aria-hidden="true" />
+          <MessageSquareText className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
           <span className="hidden sm:inline">Ask Portfolio AI</span>
           <span className="sm:hidden">Ask AI</span>
         </button>
@@ -120,19 +120,19 @@ export default function AIAssistantDrawer({
           role="dialog"
           aria-modal="true"
           aria-label="AI Portfolio Assistant"
-          className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex justify-end bg-[#29212b]/50 backdrop-blur-xs"
           onClick={() => onOpenChange(false)}
         >
           <div
-            className="flex h-full w-full max-w-md flex-col border-l border-[#E6E1D8] bg-[#FAF8F5] shadow-2xl"
+            className="paper-dots-bg flex h-full w-full max-w-md flex-col border-l border-[#29212b] bg-[#fffaf0] shadow-[-8px_0_0_#29212b]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#E6E1D8] bg-white px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[#29212b] bg-white px-5 py-4">
               <div>
-                <h2 className="font-editorial text-lg font-semibold text-[#18181B]">
+                <h2 className="font-editorial text-lg font-semibold text-[#29212b]">
                   Portfolio Assistant
                 </h2>
-                <p className="text-xs text-[#71717A]">
+                <p className="text-xs text-[#524656]">
                   Grounded in {profile.name}&apos;s actual resume &amp; boards
                 </p>
               </div>
@@ -140,15 +140,15 @@ export default function AIAssistantDrawer({
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label="Close AI Portfolio Assistant"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#18181B] hover:bg-[#F2EFE9]"
+                className="paper-btn-secondary inline-flex h-9 w-9 items-center justify-center"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Starter prompts */}
-            <div className="border-b border-[#E6E1D8] bg-[#F2EFE9]/60 px-5 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+            <div className="border-b border-[#29212b]/20 bg-[#ded5ff]/45 px-5 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7e2853]">
                 Suggested Questions
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -158,7 +158,7 @@ export default function AIAssistantDrawer({
                     type="button"
                     disabled={loading}
                     onClick={() => void askQuestion(q)}
-                    className="rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-1 text-left text-xs text-[#18181B] transition-colors hover:border-[#2563EB] hover:text-[#2563EB]"
+                    className="rounded-lg border border-[#29212b] bg-white px-2.5 py-1 text-left text-xs font-medium text-[#29212b] shadow-[2px_2px_0_#29212b] transition-colors hover:bg-[#fff19e]"
                   >
                     {q}
                   </button>
@@ -174,10 +174,10 @@ export default function AIAssistantDrawer({
                   className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    className={`max-w-[85%] rounded-2xl border border-[#29212b] px-4 py-3 text-sm leading-relaxed shadow-[2px_3px_0_#29212b] ${
                       msg.role === 'user'
-                        ? 'bg-[#2563EB] text-white'
-                        : 'border border-[#E6E1D8] bg-white text-[#18181B]'
+                        ? 'bg-[#7e2853] text-[#fffaf0]'
+                        : 'bg-white text-[#29212b]'
                     }`}
                   >
                     {msg.content}
@@ -186,14 +186,14 @@ export default function AIAssistantDrawer({
               ))}
               {loading && (
                 <div className="flex justify-start">
-                  <div className="inline-flex items-center gap-2 rounded-2xl border border-[#E6E1D8] bg-white px-4 py-3 text-sm text-[#52525B]">
-                    <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" aria-hidden="true" />
+                  <div className="paper-card-soft inline-flex items-center gap-2 bg-white px-4 py-3 text-sm text-[#524656]">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#7e2853]" aria-hidden="true" />
                     <span>Checking Krishna&apos;s profile...</span>
                   </div>
                 </div>
               )}
               {error && (
-                <div role="alert" className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs text-[#991B1B]">
+                <div role="alert" className="rounded-xl border border-[#29212b] bg-[#FEF2F2] p-3 text-xs text-[#991B1B]">
                   {error}
                 </div>
               )}
@@ -206,7 +206,7 @@ export default function AIAssistantDrawer({
                 e.preventDefault();
                 void askQuestion(input);
               }}
-              className="border-t border-[#E6E1D8] bg-white p-4"
+              className="border-t border-[#29212b] bg-white p-4"
             >
               <div className="flex items-center gap-2">
                 <label htmlFor="assistant-input" className="sr-only">
@@ -218,13 +218,13 @@ export default function AIAssistantDrawer({
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Ask about NextAura, skills, education..."
-                  className="w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="w-full rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3.5 py-2.5 text-sm text-[#29212b] focus:border-[#7e2853] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={loading || !input.trim()}
                   aria-label="Send question"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-50"
+                  className="paper-btn-primary inline-flex h-10 w-10 shrink-0 items-center justify-center disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
                 </button>

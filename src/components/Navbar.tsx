@@ -8,11 +8,10 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'Slides', href: '#carousel-deck' },
   { label: 'Work', href: '#portfolio' },
+  { label: 'Moodboard', href: '#moodboard' },
   { label: 'Blog', href: '#blog' },
   { label: 'About', href: '#about' },
-  { label: 'Skills', href: '#skills' },
   { label: 'Resume', href: '#resume' },
 ];
 
@@ -32,13 +31,13 @@ export default function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E6E1D8] bg-[#FAF8F5]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#29212b] bg-[#fffaf0]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line brand wordmark */}
         <a
           href="#top"
           onClick={(e) => handleLinkClick(e, '#top')}
-          className="font-editorial text-xl font-semibold tracking-tight text-[#18181B] whitespace-nowrap shrink-0"
+          className="font-editorial text-xl font-semibold tracking-tight text-[#29212b] whitespace-nowrap shrink-0 hover:text-[#7e2853] transition-colors"
         >
           {brandName}
         </a>
@@ -53,10 +52,10 @@ export default function Navbar({
                 href={link.href}
                 onClick={(e) => handleLinkClick(e, link.href)}
                 aria-current={isBlogActive ? 'page' : undefined}
-                className={`text-sm font-medium transition-colors duration-150 hover:text-[#18181B] hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 ${
+                className={`text-sm font-medium transition-colors duration-150 hover:text-[#7e2853] hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 ${
                   isBlogActive
-                    ? 'text-[#2563EB] underline underline-offset-4'
-                    : 'text-[#52525B]'
+                    ? 'text-[#7e2853] underline underline-offset-4 font-semibold'
+                    : 'text-[#524656]'
                 }`}
               >
                 {link.label}
@@ -70,7 +69,7 @@ export default function Navbar({
           <a
             href="#contact"
             onClick={(e) => handleLinkClick(e, '#contact')}
-            className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1D4ED8] whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center justify-center rounded-md border border-[#29212b] bg-[#fff19e] px-4 py-2 text-sm font-semibold text-[#29212b] shadow-[3px_3px_0_#29212b] transition-all duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#f6b7cb] hover:shadow-[4px_4px_0_#29212b] whitespace-nowrap shrink-0"
           >
             Let&apos;s Connect
           </a>
@@ -79,7 +78,7 @@ export default function Navbar({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E6E1D8] bg-white text-[#18181B] md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#29212b] bg-white text-[#29212b] shadow-[2px_2px_0_#29212b] md:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -90,7 +89,7 @@ export default function Navbar({
       {mobileMenuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="border-t border-[#E6E1D8] bg-[#FAF8F5] px-4 py-4 md:hidden"
+          className="border-t border-[#29212b] bg-[#fffaf0] px-4 py-4 md:hidden"
         >
           <div className="flex flex-col gap-3">
             {NAV_LINKS.map((link) => {
@@ -101,8 +100,8 @@ export default function Navbar({
                   href={link.href}
                   onClick={(e) => handleLinkClick(e, link.href)}
                   aria-current={isBlogActive ? 'page' : undefined}
-                  className={`py-1.5 text-base font-medium hover:text-[#2563EB] ${
-                    isBlogActive ? 'text-[#2563EB]' : 'text-[#18181B]'
+                  className={`py-1.5 text-base font-medium hover:text-[#7e2853] ${
+                    isBlogActive ? 'text-[#7e2853] font-semibold' : 'text-[#29212b]'
                   }`}
                 >
                   {link.label}
@@ -112,7 +111,7 @@ export default function Navbar({
             <a
               href="#contact"
               onClick={(e) => handleLinkClick(e, '#contact')}
-              className="mt-1 inline-flex items-center justify-center rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-medium text-white"
+              className="mt-1 inline-flex items-center justify-center rounded-md border border-[#29212b] bg-[#fff19e] px-4 py-2.5 text-sm font-semibold text-[#29212b] shadow-[3px_3px_0_#29212b]"
             >
               Let&apos;s Connect
             </a>

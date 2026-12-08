@@ -1,3 +1,4 @@
+import { MotionConfig, motion } from 'motion/react';
 import { SKILL_CATEGORIES } from '../data/portfolioData';
 import type { ProfileData } from '../types/portfolio';
 
@@ -5,88 +6,126 @@ interface SkillsSectionProps {
   profile: ProfileData;
 }
 
+const FOLDER_ACCENTS = [
+  { bg: 'bg-[#ded5ff]', tape: 'washi-strip' },
+  { bg: 'bg-[#fff19e]', tape: 'washi-strip-peach' },
+  { bg: 'bg-[#f6b7cb]', tape: 'washi-strip-lilac' },
+];
+
 export default function SkillsSection({ profile }: SkillsSectionProps) {
   return (
-    <section id="skills" className="scroll-mt-24 mx-auto max-w-[1280px] px-4 py-16 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <p className="text-sm font-medium text-[#2563EB]">Capabilities &amp; Foundations</p>
-          <h2 className="mt-2 font-editorial text-3xl font-semibold tracking-tight text-[#18181B] sm:text-4xl">
-            Skills Across Marketing, Content &amp; Code
-          </h2>
-          <p className="mt-3 text-base text-[#52525B]">
-            Organized strictly around the technical and digital marketing capabilities listed on my
-            resume and applied in my BCA academic build.
-          </p>
-        </div>
+    <MotionConfig reducedMotion="user">
+      <section
+        id="skills"
+        className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-16"
+      >
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
+                capabilities &amp; foundations
+              </p>
+              <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl">
+                Skills Across Marketing, Content &amp; Code
+              </h2>
+              <p className="mt-3 text-base text-[#524656]">
+                Organized strictly around the technical and digital marketing capabilities listed on
+                my resume and applied in my BCA academic build.
+              </p>
+            </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="rounded-xl border border-[#18181B]/20 bg-white p-1.5 shadow-[3px_3px_0px_0px_#E6E1D8] -rotate-2">
-            <img
-              src="/assets/aistudio/download__12__7ddfefb8.jpg"
-              alt="Single-line illustration of laptop, stylus, and mug"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="h-14 w-14 rounded-lg object-cover"
-            />
-          </div>
-          <div className="rounded-xl border border-[#18181B]/20 bg-white p-1.5 shadow-[3px_3px_0px_0px_#E6E1D8] rotate-2">
-            <img
-              src="/assets/aistudio/sticker__photography__instagram__style__mood__sticker_store__minimalistic__fashion__story__brand_e3f633b5.jpg"
-              alt="Sticker illustration of hands typing on a laptop"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="h-14 w-16 rounded-lg object-cover"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {SKILL_CATEGORIES.map((group) => (
-          <div
-            key={group.id}
-            className="flex flex-col justify-between rounded-2xl border border-[#E6E1D8] bg-white p-6 transition-shadow hover:shadow-xs"
-          >
-            <div>
-              <h3 className="font-editorial text-xl font-semibold text-[#18181B]">
-                {group.title}
-              </h3>
-              <p className="mt-1 text-xs text-[#71717A]">{group.subtitle}</p>
-
-              <dl className="mt-5 space-y-4 border-t border-[#F2EFE9] pt-4">
-                {group.skills.map((skill) => (
-                  <div key={skill.name}>
-                    <dt className="text-sm font-semibold text-[#18181B]">{skill.name}</dt>
-                    <dd className="mt-0.5 text-xs leading-relaxed text-[#52525B]">
-                      {skill.context}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="paper-card-soft p-1.5 -rotate-2 transition-transform hover:rotate-0">
+                <img
+                  src="/assets/aistudio/download__12__7ddfefb8.jpg"
+                  alt="Single-line illustration of laptop, stylus, and mug"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="h-14 w-14 rounded-lg border border-[#29212b]/20 object-cover"
+                />
+              </div>
+              <div className="paper-card-soft p-1.5 rotate-2 transition-transform hover:rotate-0">
+                <img
+                  src="/assets/aistudio/sticker__photography__instagram__style__mood__sticker_store__minimalistic__fashion__story__brand_e3f633b5.jpg"
+                  alt="Sticker illustration of hands typing on a laptop"
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="h-14 w-16 rounded-lg border border-[#29212b]/20 object-cover"
+                />
+              </div>
             </div>
           </div>
-        ))}
-      </div>
 
-      {/* Live editable resume skill inventory line with warm yellow grid accent */}
-      <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-[#18181B]/20 bg-[#FAF3D3]/65 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#52525B]">
-            Resume Skill Inventory
-          </p>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#18181B]">
-            {profile.technicalSkills.join(' · ')}
-          </p>
+          {/* Paper-Craft Folder Cards */}
+          <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+            {SKILL_CATEGORIES.map((group, idx) => {
+              const accent = FOLDER_ACCENTS[idx % FOLDER_ACCENTS.length];
+              return (
+                <motion.div
+                  key={group.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -4 }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{
+                    duration: 0.32,
+                    delay: idx * 0.06,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="paper-card relative flex flex-col overflow-hidden"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`${accent.tape} pointer-events-none absolute -top-2.5 right-6 z-10 h-5 w-16 rotate-2 rounded-xs`}
+                  />
+                  {/* Paper folder tab band */}
+                  <div className={`${accent.bg} border-b border-[#29212b] px-6 py-4`}>
+                    <p className="font-mono text-[11px] font-semibold text-[#7e2853] tabular-nums">
+                      0{idx + 1}.
+                    </p>
+                    <h3 className="mt-0.5 font-editorial text-xl font-semibold text-[#29212b]">
+                      {group.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#524656]">{group.subtitle}</p>
+                  </div>
+
+                  <div className="flex-1 bg-white p-6">
+                    <dl className="space-y-4">
+                      {group.skills.map((skill) => (
+                        <div key={skill.name}>
+                          <dt className="text-sm font-semibold text-[#29212b]">{skill.name}</dt>
+                          <dd className="mt-0.5 text-xs leading-relaxed text-[#524656]">
+                            {skill.context}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Live editable resume skill inventory line with warm yellow grid accent */}
+          <div className="paper-card mt-9 flex flex-col gap-4 bg-[#fff19e] p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                Resume Skill Inventory
+              </p>
+              <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#29212b]">
+                {profile.technicalSkills.join(' · ')}
+              </p>
+            </div>
+            <img
+              src="/assets/aistudio/download__9__f3b18449.jpg"
+              alt="Warm yellow grid texture"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="hidden sm:block h-14 w-20 shrink-0 rounded-xl border border-[#29212b] object-cover rotate-1 shadow-[2px_2px_0_#29212b]"
+            />
+          </div>
         </div>
-        <img
-          src="/assets/aistudio/download__9__f3b18449.jpg"
-          alt="Warm yellow grid texture"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="hidden sm:block h-14 w-20 shrink-0 rounded-xl border border-[#18181B]/20 object-cover rotate-1"
-        />
-      </div>
-    </section>
+      </section>
+    </MotionConfig>
   );
 }

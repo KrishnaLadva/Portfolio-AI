@@ -14,6 +14,7 @@ import {
   extractTableOfContents,
   formatReadingTime,
 } from '../utils/blogLogic';
+import BlogCommentsSection from './BlogCommentsSection';
 
 interface BlogArticleViewProps {
   article: BlogArticle;
@@ -512,6 +513,9 @@ export default function BlogArticleView({ article, onBackToBlog }: BlogArticleVi
                   );
                 })}
               </div>
+
+              {/* Protected Reader Notes & Moderation */}
+              <BlogCommentsSection slug={article.slug} />
 
               {/* Bottom Article Actions */}
               <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E1D8] pt-8">

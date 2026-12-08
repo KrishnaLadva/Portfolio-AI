@@ -7,11 +7,23 @@
   --font-script: "Caveat", cursive;
 }
 
+:root {
+  --portfolio-ink: #29212b;
+  --portfolio-muted: #524656;
+  --portfolio-cream: #fffaf0;
+  --portfolio-paper: #ffffff;
+  --portfolio-butter: #fff19e;
+  --portfolio-pink: #f6b7cb;
+  --portfolio-rose: #7e2853;
+  --portfolio-lilac: #ded5ff;
+  --portfolio-peach: #ffdfcc;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #FAF8F5;
-    color: #18181B;
+    background-color: var(--portfolio-cream);
+    color: var(--portfolio-ink);
     scroll-behavior: smooth;
     scroll-padding-top: 88px;
   }
@@ -25,16 +37,344 @@
   }
 }
 
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes paperStarPulse {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(8deg) scale(1.06);
+  }
+}
+
+.animate-editorial-marquee {
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.animate-editorial-marquee:hover {
+  animation-play-state: paused;
+}
+
 /* Smooth focus visibility */
 :focus-visible {
-  outline: 2px solid #2563EB;
-  outline-offset: 2px;
+  outline: 3px solid var(--portfolio-rose);
+  outline-offset: 3px;
+}
+
+/* Editorial scrapbook cover */
+.portfolio-cover {
+  isolation: isolate;
+  padding-top: clamp(2.25rem, 5vw, 4.75rem);
+  background-color: var(--portfolio-cream);
+  border-color: var(--portfolio-ink);
+}
+
+.portfolio-cover::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4% -14% -30%;
+  border-radius: 50% 50% 0 0 / 46% 46% 0 0;
+  background: var(--portfolio-butter);
+  pointer-events: none;
+}
+
+.cover-kicker,
+.cover-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--portfolio-ink);
+  background: var(--portfolio-pink);
+  border: 1px solid var(--portfolio-ink);
+  padding: 0.55rem 0.95rem;
+  font-weight: 700;
+  font-size: 0.82rem;
+  border-radius: 0.35rem;
+  box-shadow: 3px 3px 0 var(--portfolio-ink);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.cover-kicker {
+  transform: rotate(-2.5deg);
+}
+
+.cover-contact:hover {
+  background: var(--portfolio-lilac);
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 5px 0 var(--portfolio-ink);
+}
+
+.cover-title {
+  color: var(--portfolio-ink);
+  font: 900 clamp(3.1rem, 7.5vw, 8.2rem) / 0.84 var(--font-sans);
+  letter-spacing: -0.085em;
+  margin: 0.34em 0 0.26em;
+  overflow-wrap: anywhere;
+}
+
+.cover-title span {
+  display: block;
+}
+
+.cover-title span:first-child {
+  text-transform: uppercase;
+}
+
+.cover-title span:last-child {
+  color: var(--portfolio-rose);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  margin-left: 0.05em;
+}
+
+.cover-print {
+  width: min(81%, 385px);
+  transform: rotate(3.5deg);
+  isolation: isolate;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cover-print:hover {
+  transform: rotate(1.5deg) translateY(-4px);
+}
+
+.cover-print::before {
+  position: absolute;
+  inset: 7% -7% -4% 8%;
+  content: '';
+  border: 1px solid var(--portfolio-ink);
+  border-radius: 0.35rem;
+  background: repeating-linear-gradient(135deg, var(--portfolio-pink) 0 10px, #f9cddd 10px 20px);
+  transform: rotate(-9deg);
+  z-index: -1;
+}
+
+.cover-print::after {
+  content: '';
+  position: absolute;
+  width: 2.5rem;
+  aspect-ratio: 1;
+  top: -5%;
+  right: -9%;
+  background: var(--portfolio-rose);
+  clip-path: polygon(50% 0%, 60% 37%, 100% 50%, 60% 61%, 50% 100%, 38% 61%, 0% 50%, 38% 38%);
+  pointer-events: none;
+  animation: paperStarPulse 6s ease-in-out infinite;
+}
+
+.cover-print > :nth-child(2) {
+  border: 1px solid var(--portfolio-ink);
+  border-radius: 0.35rem;
+  box-shadow: 7px 9px 0 var(--portfolio-ink);
+}
+
+.cover-print > :nth-child(2) > :first-child {
+  border-radius: 0.2rem;
+}
+
+.portfolio-cover > :last-child {
+  background: var(--portfolio-pink);
+  border-color: var(--portfolio-ink);
+}
+
+/* Paper-craft textures and cards */
+.paper-dots-bg {
+  background-image: radial-gradient(rgba(41, 33, 43, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.paper-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(41, 33, 43, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(41, 33, 43, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.paper-card {
+  background-color: var(--portfolio-paper);
+  border: 1px solid var(--portfolio-ink);
+  border-radius: 1rem;
+  box-shadow: 4px 5px 0 var(--portfolio-ink);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.paper-card:hover {
+  box-shadow: 6px 8px 0 var(--portfolio-ink);
+}
+
+.paper-card-soft {
+  background-color: var(--portfolio-cream);
+  border: 1px solid var(--portfolio-ink);
+  border-radius: 1rem;
+  box-shadow: 3px 4px 0 var(--portfolio-ink);
+}
+
+.paper-btn-primary {
+  background-color: var(--portfolio-ink);
+  color: var(--portfolio-cream);
+  border: 1px solid var(--portfolio-ink);
+  border-radius: 0.5rem;
+  box-shadow: 3px 3px 0 var(--portfolio-rose);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.paper-btn-primary:hover {
+  background-color: var(--portfolio-rose);
+  box-shadow: 4px 4px 0 var(--portfolio-ink);
+  transform: translate(-1px, -1px);
+}
+
+.paper-btn-secondary {
+  background-color: var(--portfolio-cream);
+  color: var(--portfolio-ink);
+  border: 1px solid var(--portfolio-ink);
+  border-radius: 0.5rem;
+  box-shadow: 3px 3px 0 var(--portfolio-ink);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.paper-btn-secondary:hover {
+  background-color: var(--portfolio-butter);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--portfolio-ink);
+}
+
+.washi-tape {
+  position: relative;
+}
+
+.washi-strip {
+  pointer-events: none;
+  border: 1px solid rgba(41, 33, 43, 0.22);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 241, 158, 0.88) 0 7px,
+    rgba(246, 183, 203, 0.72) 7px 14px
+  );
+  box-shadow: 0 2px 5px rgba(41, 33, 43, 0.12);
+}
+
+.washi-strip-lilac {
+  pointer-events: none;
+  border: 1px solid rgba(41, 33, 43, 0.2);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(222, 213, 255, 0.9) 0 6px,
+    rgba(255, 250, 240, 0.88) 6px 12px
+  );
+  box-shadow: 0 2px 5px rgba(41, 33, 43, 0.12);
+}
+
+.washi-strip-peach {
+  pointer-events: none;
+  border: 1px solid rgba(41, 33, 43, 0.2);
+  background: repeating-linear-gradient(
+    -35deg,
+    rgba(255, 223, 204, 0.92) 0 6px,
+    rgba(255, 241, 158, 0.82) 6px 12px
+  );
+  box-shadow: 0 2px 5px rgba(41, 33, 43, 0.12);
+}
+
+.postcard-stamp {
+  border: 1.5px dashed var(--portfolio-rose);
+  background: var(--portfolio-cream);
+  box-shadow: 2px 2px 0 var(--portfolio-ink);
+}
+
+/* Section band choreography */
+#portfolio {
+  background-color: var(--portfolio-lilac);
+}
+
+#moodboard {
+  background-color: var(--portfolio-cream);
+  overflow-x: clip;
+}
+
+#carousel-deck {
+  background-color: var(--portfolio-butter);
+}
+
+#about {
+  background-color: var(--portfolio-peach);
+}
+
+#skills {
+  background-color: var(--portfolio-cream);
+}
+
+#ai-lab {
+  background-color: var(--portfolio-lilac);
+}
+
+#blog {
+  background-color: var(--portfolio-butter);
+}
+
+#resume {
+  background-color: var(--portfolio-cream);
+}
+
+#contact {
+  background-color: var(--portfolio-pink);
+}
+
+:is(#portfolio, #moodboard, #carousel-deck, #about, #skills, #ai-lab, #blog, #resume, #contact) h2 {
+  color: var(--portfolio-ink);
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+#about h2,
+#contact h2 {
+  color: var(--portfolio-rose);
+  font-style: italic;
+}
+
+#about img[src*='cafe-portrait'] {
+  object-position: 50% 58%;
+}
+
+img[alt="Pier 25 mobile homepage with its menu, table booking, and courtyard photograph"] {
+  object-fit: contain;
+  background-color: #f8f5ea;
+}
+
+@media (max-width: 639px) {
+  .portfolio-cover::before {
+    inset: 1% -35% -23%;
+    border-radius: 50% 50% 0 0 / 22% 22% 0 0;
+  }
+
+  .cover-title {
+    font-size: clamp(3.1rem, 14vw, 5.4rem);
+  }
 }
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-editorial-marquee {
+    animation: none !important;
+  }
+  .cover-print::after {
+    animation: none !important;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

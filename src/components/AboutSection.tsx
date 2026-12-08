@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Pencil, RotateCcw, X } from 'lucide-react';
 import type { ProfileData } from '../types/portfolio';
+import BirthdayBadge from './BirthdayBadge';
 
 interface AboutSectionProps {
   profile: ProfileData;
@@ -47,19 +48,22 @@ export default function AboutSection({
   }
 
   return (
-    <section id="about" className="scroll-mt-24 border-y border-[#E6E1D8] bg-[#F2EFE9]/60 py-16">
+    <section id="about" className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-16">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-[#2563EB]">About Me</p>
-            <h2 className="mt-2 font-editorial text-3xl font-semibold tracking-tight text-[#18181B] sm:text-4xl">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0 max-w-3xl">
+            <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">about me</p>
+            <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#7e2853] sm:text-4xl">
               Grounded in Code, Driven by Digital Storytelling
             </h2>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             {savedFeedback && (
-              <span role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-[#15803D]">
+              <span
+                role="status"
+                className="paper-card-soft inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-[#15803D]"
+              >
                 <Check className="h-4 w-4" aria-hidden="true" />
                 <span>Profile updated</span>
               </span>
@@ -68,7 +72,7 @@ export default function AboutSection({
               <button
                 type="button"
                 onClick={startEditing}
-                className="inline-flex items-center gap-2 rounded-lg border border-[#D4CEC3] bg-white px-4 py-2 text-sm font-medium text-[#18181B] transition-colors hover:border-[#18181B]"
+                className="paper-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold whitespace-nowrap"
               >
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 <span>Edit Profile</span>
@@ -81,84 +85,110 @@ export default function AboutSection({
           <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
             {/* Hanging Studio Lanyard ID Pass Column */}
             <div className="flex flex-col items-center lg:col-span-4">
-              <div className="h-10 w-5 rounded-t-sm border-x-2 border-t-2 border-[#18181B] bg-[#2563EB]" />
-              <div className="h-3.5 w-10 rounded-sm border-2 border-[#18181B] bg-[#D4CEC3]" />
-              <div className="w-full max-w-[300px] -rotate-1 rounded-2xl border-2 border-[#18181B] bg-white p-4 shadow-[8px_8px_0px_0px_#E6E1D8]">
-                <div className="overflow-hidden rounded-xl border border-[#E6E1D8] bg-[#F7DEC8] aspect-[4/5]">
+              <div
+                aria-hidden="true"
+                className="h-10 w-6 rounded-t-sm border-x border-t border-[#29212b]"
+                style={{
+                  background:
+                    'repeating-linear-gradient(135deg, #f6b7cb 0 6px, #fff19e 6px 12px)',
+                }}
+              />
+              <div className="h-3.5 w-11 rounded-sm border border-[#29212b] bg-[#fffaf0] shadow-[2px_2px_0_#29212b]" />
+              <div className="paper-card w-full max-w-[300px] -rotate-2 p-4 transition-transform duration-200 hover:rotate-0 hover:-translate-y-1">
+                <div className="overflow-hidden rounded-xl border border-[#29212b] bg-[#F7DEC8] aspect-[4/5]">
                   <img
-                    src={profile.photoUrl}
-                    alt={`${profile.name} portrait`}
-                    loading="lazy"
+                    src={new URL('../../cafe-portrait.jpg', import.meta.url).href}
+                    alt={`${profile.name} smiling at a café`}
+                    loading="eager"
                     referrerPolicy="no-referrer"
                     className="h-full w-full scale-[1.08] object-cover object-[50%_68%]"
                   />
                 </div>
-                <div className="mt-3.5 flex items-center justify-between border-t border-[#E6E1D8] pt-3">
+                <div className="mt-3.5 flex items-center justify-between border-t border-[#29212b]/15 pt-3">
                   <div>
-                    <p className="font-editorial text-base font-semibold text-[#18181B]">
+                    <p className="font-editorial text-base font-semibold text-[#29212b]">
                       {profile.name}
                     </p>
-                    <p className="text-[11px] font-medium text-[#52525B]">
+                    <p className="text-[11px] font-medium text-[#524656]">
                       BCA &apos;{profile.education.graduationYear.slice(-2)} ·{' '}
                       {profile.location.split(',')[0]}
                     </p>
                   </div>
-                  <span className="font-mono text-[11px] font-semibold text-[#2563EB]">
+                  <span className="font-mono text-[11px] font-semibold text-[#7e2853]">
                     ID-2026
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Bio & Resume Facts Column */}
-            <div className="space-y-8 lg:col-span-8">
-              <div>
-                <p className="text-base leading-relaxed text-[#18181B] sm:text-lg">
-                  {profile.aboutIntro}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 border-t border-[#E6E1D8] pt-6 sm:grid-cols-2">
+            {/* Bio & Resume Facts Stationery Sheet */}
+            <div className="relative paper-card bg-[#fffaf0] p-6 sm:p-8 lg:col-span-8">
+              <span
+                aria-hidden="true"
+                className="washi-strip-lilac pointer-events-none absolute -top-3 right-10 h-6 w-24 rotate-2 rounded-xs"
+              />
+              <div className="space-y-8">
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                    Education
-                  </h3>
-                  <p className="mt-2 text-base font-semibold text-[#18181B]">
-                    {profile.education.degree}
+                  <p className="font-handwritten text-xl font-semibold text-[#7e2853]">
+                    hello from ahmedabad
                   </p>
-                  <p className="mt-1 text-sm text-[#52525B]">
-                    {profile.education.institution} <span aria-hidden="true">·</span> Class of{' '}
-                    {profile.education.graduationYear}
+                  <p className="mt-2 text-base leading-relaxed text-[#29212b] sm:text-lg">
+                    {profile.aboutIntro}
                   </p>
                 </div>
 
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                    Focus &amp; Interests
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#18181B]">
-                    {profile.interests.join(' · ')}
-                  </p>
-                </div>
-              </div>
+                <div className="grid grid-cols-1 gap-6 border-t border-[#29212b]/15 pt-6 sm:grid-cols-2">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                      Education
+                    </h3>
+                    <p className="mt-2 text-base font-semibold text-[#29212b]">
+                      {profile.education.degree}
+                    </p>
+                    <p className="mt-1 text-sm text-[#524656]">
+                      {profile.education.institution} <span aria-hidden="true">·</span> Class of{' '}
+                      {profile.education.graduationYear}
+                    </p>
+                  </div>
 
-              <div className="grid grid-cols-1 gap-6 border-t border-[#E6E1D8] pt-6 sm:grid-cols-2">
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                    Personal Strengths
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
-                    {profile.strengths.join(' · ')}
-                  </p>
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                      Focus &amp; Interests
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#29212b]">
+                      {profile.interests.join(' · ')}
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                    Languages Spoken
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
-                    {profile.languages.join(' · ')}
-                  </p>
+                <div className="grid grid-cols-1 gap-6 border-t border-[#29212b]/15 pt-6 sm:grid-cols-3">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                      Personal Strengths
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#524656]">
+                      {profile.strengths.join(' · ')}
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                      Languages Spoken
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#524656]">
+                      {profile.languages.join(' · ')}
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                      Date of Birth
+                    </h3>
+                    <p className="mt-2 text-sm font-medium text-[#29212b] tabular-nums">
+                      {profile.dob}
+                    </p>
+                    <BirthdayBadge className="mt-2.5" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -167,10 +197,10 @@ export default function AboutSection({
           /* Inline Editable Profile Form */
           <form
             onSubmit={handleSave}
-            className="mt-8 rounded-2xl border border-[#E6E1D8] bg-white p-6 sm:p-8"
+            className="paper-card mt-8 bg-[#fffaf0] p-6 sm:p-8"
           >
-            <div className="flex items-center justify-between border-b border-[#E6E1D8] pb-4">
-              <h3 className="font-editorial text-xl font-semibold text-[#18181B]">
+            <div className="flex items-center justify-between border-b border-[#29212b]/15 pb-4">
+              <h3 className="font-editorial text-xl font-semibold text-[#29212b]">
                 Edit Profile Information
               </h3>
               <button
@@ -185,7 +215,7 @@ export default function AboutSection({
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="edit-name" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-name" className="block text-xs font-semibold text-[#29212b]">
                   Full Name
                 </label>
                 <input
@@ -194,11 +224,11 @@ export default function AboutSection({
                   required
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-role" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-role" className="block text-xs font-semibold text-[#29212b]">
                   Role Title
                 </label>
                 <input
@@ -207,11 +237,11 @@ export default function AboutSection({
                   required
                   value={draft.roleTitle}
                   onChange={(e) => setDraft({ ...draft, roleTitle: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="edit-headline" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-headline" className="block text-xs font-semibold text-[#29212b]">
                   Hero Headline
                 </label>
                 <input
@@ -220,11 +250,11 @@ export default function AboutSection({
                   required
                   value={draft.heroHeadline}
                   onChange={(e) => setDraft({ ...draft, heroHeadline: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="edit-hero-intro" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-hero-intro" className="block text-xs font-semibold text-[#29212b]">
                   Hero Introduction
                 </label>
                 <textarea
@@ -233,11 +263,11 @@ export default function AboutSection({
                   required
                   value={draft.heroIntro}
                   onChange={(e) => setDraft({ ...draft, heroIntro: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="edit-about-intro" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-about-intro" className="block text-xs font-semibold text-[#29212b]">
                   About Me Summary
                 </label>
                 <textarea
@@ -246,11 +276,11 @@ export default function AboutSection({
                   required
                   value={draft.aboutIntro}
                   onChange={(e) => setDraft({ ...draft, aboutIntro: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-email" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-email" className="block text-xs font-semibold text-[#29212b]">
                   Email Address
                 </label>
                 <input
@@ -259,11 +289,11 @@ export default function AboutSection({
                   required
                   value={draft.email}
                   onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-phone" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-phone" className="block text-xs font-semibold text-[#29212b]">
                   Phone Number
                 </label>
                 <input
@@ -271,11 +301,23 @@ export default function AboutSection({
                   type="text"
                   value={draft.phone}
                   onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-location" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-dob" className="block text-xs font-semibold text-[#29212b]">
+                  Date of Birth
+                </label>
+                <input
+                  id="edit-dob"
+                  type="text"
+                  value={draft.dob}
+                  onChange={(e) => setDraft({ ...draft, dob: e.target.value })}
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-location" className="block text-xs font-semibold text-[#29212b]">
                   Location
                 </label>
                 <input
@@ -283,11 +325,11 @@ export default function AboutSection({
                   type="text"
                   value={draft.location}
                   onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-linkedin" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-linkedin" className="block text-xs font-semibold text-[#29212b]">
                   Exact LinkedIn Profile URL
                 </label>
                 <input
@@ -296,11 +338,11 @@ export default function AboutSection({
                   value={draft.linkedinUrl}
                   onChange={(e) => setDraft({ ...draft, linkedinUrl: e.target.value })}
                   placeholder="https://www.linkedin.com/in/your-exact-profile"
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-nextaura-demo" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-nextaura-demo" className="block text-xs font-semibold text-[#29212b]">
                   NextAura Live Demo URL
                 </label>
                 <input
@@ -309,11 +351,11 @@ export default function AboutSection({
                   value={draft.nextAuraLiveDemoUrl}
                   onChange={(e) => setDraft({ ...draft, nextAuraLiveDemoUrl: e.target.value })}
                   placeholder="https://nextaura-demo.vercel.app"
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div>
-                <label htmlFor="edit-nextaura-github" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-nextaura-github" className="block text-xs font-semibold text-[#29212b]">
                   NextAura GitHub Repo URL
                 </label>
                 <input
@@ -322,11 +364,11 @@ export default function AboutSection({
                   value={draft.nextAuraGithubUrl}
                   onChange={(e) => setDraft({ ...draft, nextAuraGithubUrl: e.target.value })}
                   placeholder="https://github.com/username/nextaura"
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label htmlFor="edit-skills" className="block text-xs font-semibold text-[#52525B]">
+                <label htmlFor="edit-skills" className="block text-xs font-semibold text-[#29212b]">
                   Technical Skills (comma-separated)
                 </label>
                 <input
@@ -334,16 +376,16 @@ export default function AboutSection({
                   type="text"
                   value={skillsInput}
                   onChange={(e) => setSkillsInput(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2.5 text-sm text-[#18181B]"
+                  className="mt-1.5 w-full rounded-xl border border-[#29212b] bg-white px-3.5 py-2.5 text-sm text-[#29212b]"
                 />
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E1D8] pt-5">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#29212b]/15 pt-5">
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#52525B] hover:bg-[#F2EFE9] hover:text-[#18181B]"
+                className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#524656] hover:bg-[#fff19e] hover:text-[#29212b]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Reset to Resume Defaults</span>
@@ -352,13 +394,13 @@ export default function AboutSection({
                 <button
                   type="button"
                   onClick={() => setEditing(false)}
-                  className="rounded-lg border border-[#D4CEC3] bg-white px-4 py-2 text-sm font-medium text-[#18181B] hover:bg-[#F2EFE9]"
+                  className="paper-btn-secondary px-4 py-2 text-sm font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#2563EB] px-5 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8]"
+                  className="paper-btn-primary px-5 py-2 text-sm font-semibold"
                 >
                   Save Profile
                 </button>

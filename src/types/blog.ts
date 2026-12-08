@@ -55,3 +55,44 @@ export interface BlogTocItem {
   title: string;
   level: 2 | 3;
 }
+
+export type BlogCommentStatus = 'pending' | 'approved' | 'hidden';
+
+export interface BlogComment {
+  id: string;
+  slug: string;
+  authorName: string;
+  authorRole: string;
+  message: string;
+  status: BlogCommentStatus;
+  createdAt: string;
+  moderatedAt?: string;
+  isOwnSubmission?: boolean;
+}
+
+export interface BlogModerationCounts {
+  approved: number;
+  pending: number;
+  hidden: number;
+}
+
+export interface BlogCommentChallenge {
+  prompt: string;
+  challengeToken: string;
+}
+
+export interface BlogCommentFormValues {
+  authorName: string;
+  authorRole: string;
+  message: string;
+  challengeAnswer: string;
+  website: string;
+}
+
+export interface BlogCommentFormErrors {
+  authorName?: string;
+  authorRole?: string;
+  message?: string;
+  challengeAnswer?: string;
+  website?: string;
+}

@@ -175,6 +175,7 @@ export const DEFAULT_PROFILE: ProfileData = {
     'Enthusiastic and creative BCA graduate based in Ahmedabad, combining hands-on web development with social media marketing, Canva visual storytelling, SEO fundamentals, and AI-assisted workflows.',
   aboutIntro:
     'I am a Bachelor of Computer Applications (BCA) graduate (Class of 2026) from Swaminarayan University, seeking a Digital Marketing Internship or Fresher Digital Marketing role. Passionate about social media marketing, content creation, branding, and digital trends, I enjoy bridging creative storytelling with technical execution.',
+  dob: "25 September' 2005",
   location: 'Ahmedabad, Gujarat, India',
   phone: '+91 70436 02164',
   email: 'krishnaladva25@gmail.com',
@@ -324,6 +325,149 @@ export const SKILL_CATEGORIES: SkillCategoryGroup[] = [
 ];
 
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
+{
+  "id": "github-pier-25",
+  "title": "Pier 25",
+  "category": "Website Designs",
+  "nature": "Self-Initiated Board",
+  "proofStatus": "GitHub project",
+  "aspectClass": "aspect-[3/4]",
+  "imageUrl": new URL('../../pier-25-cover.png', import.meta.url).href,
+  "imageAlt": "Pier 25 mobile homepage with its menu, table booking, and courtyard photograph",
+  "githubUrl": "https://github.com/KrishnaLadva/pier-25",
+  "shortDescription": "Restaurant ordering, reservations, and QR check-in in one web app.",
+  "brief": "Restaurant ordering, reservations, and QR check-in in one web app.",
+  "overview": "Restaurant ordering, reservations, and QR check-in in one web app.",
+  "problemAndObjective": "Help guests move from browsing a menu to ordering or reserving a table.",
+  "creativeConcept": "Help guests move from browsing a menu to ordering or reserving a table.",
+  "process": [
+  "Trace an order from the menu to the kitchen, tracking payment confirmation separately from food preparation.",
+  "Exercise checkout in Razorpay Test Mode across successful payments, declines, cancellations, and a lost connection after payment.",
+  "Replay a payment notification to check that the same purchase earns loyalty points only once. The project includes a 13-scenario automated payment suite."
+],
+  "toolsUsed": [
+    "Node.js",
+    "Razorpay"
+  ],
+  "contribution": [
+  "I built an AI-assisted restaurant prototype where guests can browse dishes, place an order, reserve a table, and check in by QR code.",
+  "The prototype connects guest checkout to Owner Studio, where staff can accept a paid order and track it through preparation and pickup readiness.",
+  "I included recovery paths for interrupted checkout. Guests keep their cart after a decline and can check an existing payment after reconnecting."
+],
+  "deliverables": [
+    "Online ordering",
+    "Table reservations",
+    "Owner management studio"
+  ],
+  "learnings": "",
+  "finalOutcome": "Online ordering · Table reservations · Owner management studio",
+  "tags": [
+    "Node.js",
+    "Razorpay"
+  ]
+},
+{
+  "id": "github-shopledger",
+  "title": "ShopLedger",
+  "category": "Website Designs",
+  "nature": "Self-Initiated Board",
+  "proofStatus": "GitHub project",
+  "aspectClass": "aspect-[16/9]",
+  "imageUrl": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20360%22%3E%3Crect%20width%3D%22640%22%20height%3D%22360%22%20fill%3D%22%23fff19e%22%2F%3E%3Cellipse%20cx%3D%22325%22%20cy%3D%22180%22%20rx%3D%22244%22%20ry%3D%22118%22%20fill%3D%22%23fffaf0%22%20transform%3D%22rotate(-12%20325%20180)%22%2F%3E%3Ctext%20x%3D%22320%22%20y%3D%22225%22%20text-anchor%3D%22middle%22%20fill%3D%22%2329212b%22%20font-family%3D%22Georgia%2Cserif%22%20font-style%3D%22italic%22%20font-size%3D%22145%22%3ESL%3C%2Ftext%3E%3C%2Fsvg%3E",
+  "imageAlt": "ShopLedger project cover",
+  "githubUrl": "https://github.com/KrishnaLadva/ShopLedger",
+  "shortDescription": "A retail and wholesale point-of-sale app with stock tracking, GST-aware checkout, and printable invoices.",
+  "brief": "A retail and wholesale point-of-sale app with stock tracking, GST-aware checkout, and printable invoices.",
+  "overview": "A retail and wholesale point-of-sale app with stock tracking, GST-aware checkout, and printable invoices.",
+  "problemAndObjective": "Bring checkout, customer credit, and inventory records together for shop staff.",
+  "creativeConcept": "Bring checkout, customer credit, and inventory records together for shop staff.",
+  "process": [],
+  "toolsUsed": [
+    "Node.js",
+    "Express"
+  ],
+  "contribution": [],
+  "deliverables": [
+    "Stock management",
+    "GST-aware checkout",
+    "Customer credit and settlements"
+  ],
+  "learnings": "",
+  "finalOutcome": "Stock management · GST-aware checkout · Customer credit and settlements",
+  "tags": [
+    "Node.js",
+    "Express"
+  ]
+},
+{
+  "id": "github-content-celender",
+  "title": "OrbitFlow — Content Calendar",
+  "category": "Content Strategy",
+  "nature": "Self-Initiated Board",
+  "proofStatus": "GitHub project",
+  "aspectClass": "aspect-[16/9]",
+  "imageUrl": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20360%22%3E%3Crect%20width%3D%22640%22%20height%3D%22360%22%20fill%3D%22%23f6b7cb%22%2F%3E%3Cellipse%20cx%3D%22325%22%20cy%3D%22180%22%20rx%3D%22244%22%20ry%3D%22118%22%20fill%3D%22%23fffaf0%22%20transform%3D%22rotate(-12%20325%20180)%22%2F%3E%3Ctext%20x%3D%22320%22%20y%3D%22225%22%20text-anchor%3D%22middle%22%20fill%3D%22%2329212b%22%20font-family%3D%22Georgia%2Cserif%22%20font-style%3D%22italic%22%20font-size%3D%22145%22%3EOF%3C%2Ftext%3E%3C%2Fsvg%3E",
+  "imageAlt": "OrbitFlow — Content Calendar project cover",
+  "githubUrl": "https://github.com/KrishnaLadva/Content-celender",
+  "shortDescription": "A content dashboard built with React and Vite, with an Express backend and persistent theme preferences.",
+  "brief": "A content dashboard built with React and Vite, with an Express backend and persistent theme preferences.",
+  "overview": "A content dashboard built with React and Vite, with an Express backend and persistent theme preferences.",
+  "problemAndObjective": "Establish a dashboard foundation for content planning.",
+  "creativeConcept": "Establish a dashboard foundation for content planning.",
+  "process": [],
+  "toolsUsed": [
+    "React",
+    "Vite",
+    "Express",
+    "Tailwind CSS"
+  ],
+  "contribution": [],
+  "deliverables": [
+    "Dashboard interface",
+    "Persistent theme settings"
+  ],
+  "learnings": "",
+  "finalOutcome": "Dashboard interface · Persistent theme settings",
+  "tags": [
+    "React",
+    "Vite",
+    "Express",
+    "Tailwind CSS"
+  ]
+},
+{
+  "id": "github-portfolio-ai",
+  "title": "Portfolio AI",
+  "category": "Website Designs",
+  "nature": "Self-Initiated Board",
+  "proofStatus": "GitHub project",
+  "aspectClass": "aspect-[16/9]",
+  "imageUrl": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20360%22%3E%3Crect%20width%3D%22640%22%20height%3D%22360%22%20fill%3D%22%23ded5ff%22%2F%3E%3Cellipse%20cx%3D%22325%22%20cy%3D%22180%22%20rx%3D%22244%22%20ry%3D%22118%22%20fill%3D%22%23fffaf0%22%20transform%3D%22rotate(-12%20325%20180)%22%2F%3E%3Ctext%20x%3D%22320%22%20y%3D%22225%22%20text-anchor%3D%22middle%22%20fill%3D%22%2329212b%22%20font-family%3D%22Georgia%2Cserif%22%20font-style%3D%22italic%22%20font-size%3D%22145%22%3EKL%3C%2Ftext%3E%3C%2Fsvg%3E",
+  "imageAlt": "Portfolio AI project cover",
+  "githubUrl": "https://github.com/KrishnaLadva/Portfolio-AI",
+  "shortDescription": "A scrapbook-style portfolio that brings creative studies and software projects into one searchable collection.",
+  "brief": "A scrapbook-style portfolio that brings creative studies and software projects into one searchable collection.",
+  "overview": "A scrapbook-style portfolio that brings creative studies and software projects into one searchable collection.",
+  "problemAndObjective": "Help visitors explore project case studies, a visual diary, and a portfolio deck.",
+  "creativeConcept": "Help visitors explore project case studies, a visual diary, and a portfolio deck.",
+  "process": [],
+  "toolsUsed": [
+    "React",
+    "TypeScript"
+  ],
+  "contribution": [],
+  "deliverables": [
+    "Filterable project gallery",
+    "Visual diary",
+    "Interactive portfolio deck"
+  ],
+  "learnings": "",
+  "finalOutcome": "Filterable project gallery · Visual diary · Interactive portfolio deck",
+  "tags": [
+    "React",
+    "TypeScript"
+  ]
+},
   {
     id: 'nextaura-ecommerce',
     title: 'NextAura — Ethnic Fashion E-commerce Website',

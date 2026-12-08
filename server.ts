@@ -3,14 +3,24 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { createBlogCommentsStore } from './server/blogCommentsStore.ts';
+import type { CommentReceipt } from './server/blogCommentsStore.ts';
+import { BLOG_ARTICLES } from './src/data/blogData.ts';
+import type { BlogCommentStatus } from './src/types/blog.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const commentsStore = createBlogCommentsStore();
+const ALLOWED_BLOG_SLUGS = new Set(BLOG_ARTICLES.map((a) => a.slug));
 
 app.use(express.json({ limit: '1mb' }));
+
+function getClientIp(req: express.Request): string {
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -194,6 +204,206 @@ app.post('/api/contact', (req, res) => {
     referenceId: `KL-${Date.now().toString(36).toUpperCase()}`,
     receivedAt: new Date().toISOString(),
   });
+});
+
+app.get('/api/blog/challenge', (_req, res) => {
+  res.json(commentsStore.createChallenge());
+});
+
+app.get('/api/blog/moderation/status', (_req, res) => {
+  res.json(commentsStore.getModerationStatus());
+});
+
+app.post('/api/blog/moderation/setup', (req, res) => {
+  const rate = commentsStore.checkRateLimit('mod_setup', getClientIp(req), 8, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    res.status(429).json({
+      error: `Too many setup attempts. Please wait ${rate.retryAfterSeconds}s and try again.`,
+    });
+    return;
+  }
+
+  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
+  const result = commentsStore.setupModerationPasscode(passcode);
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+
+  res.status(result.status).json({
+    ok: true,
+    token: result.token,
+    mode: 'claimed',
+  });
+});
+
+app.post('/api/blog/moderation/login', (req, res) => {
+  const rate = commentsStore.checkRateLimit('mod_login', getClientIp(req), 8, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    res.status(429).json({
+      error: `Too many passcode attempts. Please wait ${rate.retryAfterSeconds}s and try again.`,
+    });
+    return;
+  }
+
+  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
+  const result = commentsStore.verifyModerationPasscode(passcode);
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+
+  res.status(result.status).json({
+    ok: true,
+    token: result.token,
+  });
+});
+
+app.post('/api/blog/comments/list', (req, res) => {
+  const slug = typeof req.body?.slug === 'string' ? req.body.slug.trim() : '';
+  if (!ALLOWED_BLOG_SLUGS.has(slug)) {
+    res.status(404).json({ error: 'Article not found.' });
+    return;
+  }
+
+  const isModerator = commentsStore.verifyModeratorBearer(req.headers.authorization);
+  const rawReceipts = Array.isArray(req.body?.receipts) ? req.body.receipts : [];
+  const ownReceipts: CommentReceipt[] = rawReceipts
+    .slice(0, 50)
+    .filter(
+      (item: unknown): item is CommentReceipt =>
+        Boolean(item) &&
+        typeof (item as CommentReceipt).id === 'string' &&
+        typeof (item as CommentReceipt).receipt === 'string',
+    );
+
+  const data = commentsStore.listCommentsForViewer({
+    slug,
+    isModerator,
+    ownReceipts,
+  });
+
+  res.json({
+    comments: data.comments,
+    counts: data.counts,
+    isModerator,
+  });
+});
+
+app.post('/api/blog/comments', (req, res) => {
+  const rate = commentsStore.checkRateLimit('comment_submit', getClientIp(req), 5, 10 * 60 * 1000);
+  if (!rate.allowed) {
+    res.status(429).json({
+      error: `You've submitted several notes recently. Please wait ${rate.retryAfterSeconds}s before posting again.`,
+    });
+    return;
+  }
+
+  const {
+    slug,
+    authorName,
+    authorRole,
+    message,
+    website,
+    challengeToken,
+    challengeAnswer,
+  } = req.body ?? {};
+
+  const cleanSlug = typeof slug === 'string' ? slug.trim() : '';
+  if (!ALLOWED_BLOG_SLUGS.has(cleanSlug)) {
+    res.status(404).json({ error: 'Article not found.' });
+    return;
+  }
+
+  if (typeof website === 'string' && website.trim().length > 0) {
+    res.status(400).json({ error: 'Automated submissions are not accepted.' });
+    return;
+  }
+
+  if (
+    typeof challengeToken !== 'string' ||
+    typeof challengeAnswer !== 'string' ||
+    !commentsStore.verifyChallenge(challengeToken, challengeAnswer)
+  ) {
+    res.status(400).json({
+      error: 'Human verification check did not match or expired. Please try the refreshed question.',
+    });
+    return;
+  }
+
+  const cleanName = typeof authorName === 'string' ? authorName.trim() : '';
+  const cleanRole = typeof authorRole === 'string' ? authorRole.trim() : '';
+  const cleanMessage = typeof message === 'string' ? message.trim() : '';
+
+  if (cleanName.length < 2 || cleanName.length > 60) {
+    res.status(400).json({ error: 'Name must be between 2 and 60 characters.' });
+    return;
+  }
+  if (cleanRole.length > 60) {
+    res.status(400).json({ error: 'Role or note must be 60 characters or fewer.' });
+    return;
+  }
+  if (cleanMessage.length < 8 || cleanMessage.length > 1000) {
+    res.status(400).json({ error: 'Feedback must be between 8 and 1,000 characters.' });
+    return;
+  }
+
+  const created = commentsStore.addComment({
+    slug: cleanSlug,
+    authorName: cleanName,
+    authorRole: cleanRole,
+    message: cleanMessage,
+  });
+
+  res.status(201).json({
+    comment: created.comment,
+    receipt: created.receipt,
+    moderationNotice:
+      'Note saved! It is marked Pending review and visible only to you until approved by Krishna.',
+  });
+});
+
+app.patch('/api/blog/comments/:id/moderate', (req, res) => {
+  if (!commentsStore.verifyModeratorBearer(req.headers.authorization)) {
+    res.status(401).json({ error: 'Moderator authentication required.' });
+    return;
+  }
+
+  const id = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+  const status = req.body?.status as BlogCommentStatus;
+  if (!id || !['approved', 'pending', 'hidden'].includes(status)) {
+    res.status(400).json({ error: 'Valid comment ID and moderation status are required.' });
+    return;
+  }
+
+  const result = commentsStore.moderateComment(id, status);
+  if (!result.ok) {
+    res.status(404).json({ error: 'Comment not found.' });
+    return;
+  }
+
+  res.json({ ok: true, comment: result.comment });
+});
+
+app.delete('/api/blog/comments/:id', (req, res) => {
+  if (!commentsStore.verifyModeratorBearer(req.headers.authorization)) {
+    res.status(401).json({ error: 'Moderator authentication required.' });
+    return;
+  }
+
+  const id = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+  if (!id) {
+    res.status(400).json({ error: 'Comment ID is required.' });
+    return;
+  }
+
+  const deleted = commentsStore.deleteComment(id);
+  if (!deleted) {
+    res.status(404).json({ error: 'Comment not found.' });
+    return;
+  }
+
+  res.json({ ok: true });
 });
 
 async function startServer() {

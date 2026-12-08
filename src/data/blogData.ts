@@ -1,4 +1,4 @@
-import type { BlogArticle } from '../types/blog';
+import type { BlogArticle } from '../types/blog.ts';
 
 export const BLOG_SECTION_META = {
   kicker: 'Field Notes & Journal',

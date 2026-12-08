@@ -23,8 +23,8 @@ test('filterAndRankProjects filters by category and search terms accurately', ()
   assert.equal(all.length, PORTFOLIO_PROJECTS.length);
 
   const webOnly = filterAndRankProjects(PORTFOLIO_PROJECTS, 'Website Designs', '');
-  assert.equal(webOnly.length, 1);
-  assert.equal(webOnly[0].id, 'nextaura-ecommerce');
+  assert.equal(webOnly.length, 4);
+  assert.ok(webOnly.some((p) => p.id === 'nextaura-ecommerce'));
 
   const mernSearch = filterAndRankProjects(PORTFOLIO_PROJECTS, 'All', 'razorpay mern');
   assert.ok(mernSearch.length >= 1);
@@ -80,6 +80,8 @@ test('buildPortfolioContextPrompt includes factual resume details and strict gro
     'Digital Marketing Intern · BCA Graduate · Ahmedabad',
   );
   assert.equal(DEFAULT_PROFILE.aboutIntro.includes('student graduating'), false);
+  assert.equal(DEFAULT_PROFILE.dob, "25 September' 2005");
+  assert.ok(prompt.includes("25 September' 2005"));
   assert.equal(DEFAULT_PROFILE.linkedinUrl, 'https://www.linkedin.com/in/krishnaladva09');
   assert.ok(prompt.includes('https://www.linkedin.com/in/krishnaladva09'));
 });

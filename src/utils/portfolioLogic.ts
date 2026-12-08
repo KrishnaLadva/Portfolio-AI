@@ -145,6 +145,7 @@ STRICT FACTUALITY RULES:
 PROFILE DATA:
 - Name: ${profile.name}
 - Role Focus: ${profile.roleTitle}
+- Date of Birth: ${profile.dob}
 - Location: ${profile.location}
 - Email: ${profile.email}
 - Phone: ${profile.phone}${profile.linkedinUrl.trim() ? `\n- LinkedIn: ${profile.linkedinUrl}` : ''}

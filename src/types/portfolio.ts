@@ -22,6 +22,7 @@ export interface ProfileData {
   heroHeadline: string;
   heroIntro: string;
   aboutIntro: string;
+  dob: string;
   location: string;
   phone: string;
   email: string;

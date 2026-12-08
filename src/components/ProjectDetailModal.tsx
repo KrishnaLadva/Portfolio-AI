@@ -66,22 +66,22 @@ export default function ProjectDetailModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="project-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#29212b]/65 p-4 backdrop-blur-xs sm:p-6"
       onClick={onClose}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-[#E6E1D8] bg-[#FAF8F5] shadow-2xl"
+        className="paper-card relative max-h-[90vh] w-full max-w-4xl overflow-y-auto bg-[#fffaf0]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Sticky Modal Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#E6E1D8] bg-[#FAF8F5]/95 px-6 py-4 backdrop-blur-md">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#29212b] bg-[#fff19e]/95 px-6 py-4 backdrop-blur-md">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-[#2563EB] truncate">
+            <p className="text-xs font-semibold text-[#7e2853] truncate">
               {project.category} <span aria-hidden="true">·</span> {project.nature}
             </p>
             <h2
               id="project-modal-title"
-              className="mt-0.5 font-editorial text-xl font-semibold text-[#18181B] truncate sm:text-2xl"
+              className="mt-0.5 font-editorial text-xl font-semibold text-[#29212b] truncate sm:text-2xl"
             >
               {project.title}
             </h2>
@@ -90,7 +90,7 @@ export default function ProjectDetailModal({
             type="button"
             onClick={onClose}
             aria-label="Close project details"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E6E1D8] bg-white text-[#18181B] transition-colors hover:bg-[#F2EFE9]"
+            className="paper-btn-secondary inline-flex h-10 w-10 shrink-0 items-center justify-center"
           >
             <X className="h-5 w-5" />
           </button>
@@ -98,12 +98,12 @@ export default function ProjectDetailModal({
 
         <div className="p-6 sm:p-8">
           {/* Proof Status Bar + NextAura Live Demo & GitHub Controls */}
-          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-[#E6E1D8] bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-[#29212b] bg-white px-4 py-3.5 shadow-[3px_3px_0_#29212b] sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7e2853]">
                 Verification &amp; Scope
               </p>
-              <p className="mt-0.5 font-mono text-xs font-semibold text-[#18181B]">
+              <p className="mt-0.5 font-mono text-xs font-semibold text-[#29212b]">
                 {project.proofStatus}
               </p>
             </div>
@@ -115,7 +115,7 @@ export default function ProjectDetailModal({
                     href={liveDemoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1D4ED8]"
+                    className="paper-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Live Demo</span>
@@ -124,7 +124,7 @@ export default function ProjectDetailModal({
                   <button
                     type="button"
                     onClick={() => setEditingLinks(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2 text-xs font-medium text-[#18181B] transition-colors hover:border-[#2563EB] hover:text-[#2563EB]"
+                    className="paper-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
                   >
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Live Demo</span>
@@ -136,7 +136,7 @@ export default function ProjectDetailModal({
                     href={githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#18181B] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#27272A]"
+                    className="paper-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
                   >
                     <Github className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>GitHub</span>
@@ -145,7 +145,7 @@ export default function ProjectDetailModal({
                   <button
                     type="button"
                     onClick={() => setEditingLinks(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4CEC3] bg-[#FAF8F5] px-3.5 py-2 text-xs font-medium text-[#18181B] transition-colors hover:border-[#18181B]"
+                    className="paper-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
                   >
                     <Github className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>GitHub</span>
@@ -157,7 +157,7 @@ export default function ProjectDetailModal({
                     type="button"
                     onClick={() => setEditingLinks((prev) => !prev)}
                     aria-label="Edit Live Demo and GitHub URLs"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6E1D8] text-[#52525B] hover:bg-[#F2EFE9] hover:text-[#18181B]"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#29212b] bg-white text-[#524656] hover:bg-[#fff19e] hover:text-[#29212b]"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -177,23 +177,23 @@ export default function ProjectDetailModal({
           {isNextAura && editingLinks && (
             <form
               onSubmit={handleSaveNextAuraLinks}
-              className="mb-6 rounded-xl border border-[#2563EB]/30 bg-[#EFF6FF]/60 p-4"
+              className="mb-6 rounded-xl border border-[#29212b] bg-[#ded5ff]/45 p-4 shadow-[3px_3px_0_#29212b]"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#18181B]">
+                <p className="text-xs font-semibold text-[#29212b]">
                   Add Your Real NextAura Live Demo &amp; GitHub Links
                 </p>
                 <button
                   type="button"
                   onClick={() => setEditingLinks(false)}
-                  className="text-xs font-medium text-[#52525B] hover:text-[#18181B]"
+                  className="text-xs font-medium text-[#524656] hover:text-[#29212b]"
                 >
                   Cancel
                 </button>
               </div>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="modal-nextaura-demo" className="block text-[11px] font-semibold text-[#52525B]">
+                  <label htmlFor="modal-nextaura-demo" className="block text-[11px] font-semibold text-[#29212b]">
                     Live Demo URL
                   </label>
                   <input
@@ -202,11 +202,11 @@ export default function ProjectDetailModal({
                     value={demoInput}
                     onChange={(e) => setDemoInput(e.target.value)}
                     placeholder="https://nextaura-demo.vercel.app"
-                    className="mt-1 w-full rounded-lg border border-[#D4CEC3] bg-white px-3 py-2 text-xs text-[#18181B]"
+                    className="mt-1 w-full rounded-lg border border-[#29212b] bg-white px-3 py-2 text-xs text-[#29212b]"
                   />
                 </div>
                 <div>
-                  <label htmlFor="modal-nextaura-github" className="block text-[11px] font-semibold text-[#52525B]">
+                  <label htmlFor="modal-nextaura-github" className="block text-[11px] font-semibold text-[#29212b]">
                     GitHub Repository URL
                   </label>
                   <input
@@ -215,14 +215,14 @@ export default function ProjectDetailModal({
                     value={githubInput}
                     onChange={(e) => setGithubInput(e.target.value)}
                     placeholder="https://github.com/username/nextaura"
-                    className="mt-1 w-full rounded-lg border border-[#D4CEC3] bg-white px-3 py-2 text-xs text-[#18181B]"
+                    className="mt-1 w-full rounded-lg border border-[#29212b] bg-white px-3 py-2 text-xs text-[#29212b]"
                   />
                 </div>
               </div>
               <div className="mt-3 flex justify-end">
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#2563EB] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+                  className="paper-btn-primary px-4 py-1.5 text-xs font-semibold"
                 >
                   Save Project Links
                 </button>
@@ -234,8 +234,8 @@ export default function ProjectDetailModal({
           {!hasViews && (
             project.secondaryImageUrl ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-                <div className="overflow-hidden rounded-xl border border-[#E6E1D8] bg-[#F2EFE9] sm:col-span-8">
-                  <div className="border-b border-[#E6E1D8] bg-white px-3 py-1.5 text-[11px] font-medium text-[#52525B]">
+                <div className="paper-card overflow-hidden bg-white sm:col-span-8">
+                  <div className="border-b border-[#29212b]/15 bg-[#fff19e]/50 px-3 py-1.5 text-[11px] font-semibold text-[#29212b]">
                     Desktop Storefront Screen
                   </div>
                   <img
@@ -245,8 +245,8 @@ export default function ProjectDetailModal({
                     className="aspect-[16/10] w-full object-cover"
                   />
                 </div>
-                <div className="overflow-hidden rounded-xl border border-[#E6E1D8] bg-[#F2EFE9] sm:col-span-4">
-                  <div className="border-b border-[#E6E1D8] bg-white px-3 py-1.5 text-[11px] font-medium text-[#52525B]">
+                <div className="paper-card overflow-hidden bg-white sm:col-span-4">
+                  <div className="border-b border-[#29212b]/15 bg-[#f6b7cb]/50 px-3 py-1.5 text-[11px] font-semibold text-[#29212b]">
                     Mobile Checkout Screen
                   </div>
                   <img
@@ -258,12 +258,12 @@ export default function ProjectDetailModal({
                 </div>
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-[#E6E1D8] bg-[#F2EFE9]">
+              <div className="paper-card overflow-hidden bg-white p-2">
                 <img
                   src={project.imageUrl}
                   alt={project.imageAlt}
                   referrerPolicy="no-referrer"
-                  className="max-h-[420px] w-full object-cover"
+                  className="max-h-[420px] w-full rounded-lg object-cover"
                 />
               </div>
             )
@@ -273,29 +273,29 @@ export default function ProjectDetailModal({
           <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                   The Brief
                 </h3>
-                <p className="mt-2 text-base leading-relaxed text-[#18181B]">{project.brief}</p>
+                <p className="mt-2 text-base leading-relaxed text-[#29212b]">{project.brief}</p>
               </div>
 
-              <div className="border-t border-[#E6E1D8] pt-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              <div className="border-t border-[#29212b]/15 pt-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                   Problem &amp; Objective
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
+                <p className="mt-2 text-sm leading-relaxed text-[#524656]">
                   {project.problemAndObjective}
                 </p>
               </div>
 
-              <div className="border-t border-[#E6E1D8] pt-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              <div className="border-t border-[#29212b]/15 pt-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                   My Process
                 </h3>
-                <ol className="mt-2.5 space-y-2 text-sm text-[#52525B]">
+                <ol className="mt-2.5 space-y-2 text-sm text-[#524656]">
                   {project.process.map((step, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
-                      <span className="mt-0.5 font-mono text-xs font-semibold text-[#2563EB] tabular-nums">
+                      <span className="mt-0.5 font-mono text-xs font-semibold text-[#7e2853] tabular-nums">
                         0{idx + 1}.
                       </span>
                       <span>{step}</span>
@@ -305,14 +305,14 @@ export default function ProjectDetailModal({
               </div>
 
               {!hasViews && (
-                <div className="border-t border-[#E6E1D8] pt-5">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+                <div className="border-t border-[#29212b]/15 pt-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                     My Contribution
                   </h3>
-                  <ul className="mt-2.5 space-y-2 text-sm text-[#52525B]">
+                  <ul className="mt-2.5 space-y-2 text-sm text-[#524656]">
                     {project.contribution.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7e2853]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -322,43 +322,45 @@ export default function ProjectDetailModal({
             </div>
 
             <div className="space-y-5 lg:col-span-4">
-              <div className="rounded-xl border border-[#E6E1D8] bg-white p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              <div className="paper-card-soft bg-white p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                   Final Deliverables
                 </h3>
-                <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#18181B]">
+                <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#29212b]">
                   {project.deliverables.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#18181B]" />
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#29212b]" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="rounded-xl border border-[#E6E1D8] bg-white p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                  What I Learned
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">
-                  {project.learnings}
-                </p>
-              </div>
+              {project.learnings && (
+                <div className="paper-card-soft bg-white p-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                    What I Learned
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#524656]">
+                    {project.learnings}
+                  </p>
+                </div>
+              )}
 
-              <div className="rounded-xl border border-[#E6E1D8] bg-white p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              <div className="paper-card-soft bg-white p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                   Tools Used
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed font-medium text-[#18181B]">
+                <p className="mt-3 text-sm leading-relaxed font-medium text-[#29212b]">
                   {project.toolsUsed.join(' · ')}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#E6E1D8] bg-white p-5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              <div className="paper-card-soft bg-[#ffdfcc]/55 p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                   Outcome &amp; Context
                 </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">
+                <p className="mt-2.5 text-sm leading-relaxed text-[#29212b]">
                   {project.finalOutcome}
                 </p>
               </div>
@@ -367,10 +369,10 @@ export default function ProjectDetailModal({
 
           {/* Views Gallery (placed directly after My Process) */}
           {hasViews && project.views && (
-            <div className="mt-8 border-t border-[#E6E1D8] pt-6">
+            <div className="mt-8 border-t border-[#29212b]/15 pt-6">
               <div>
-                <h3 className="font-editorial text-xl font-semibold text-[#18181B]">Views</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#52525B]">
+                <h3 className="font-editorial text-xl font-semibold text-[#29212b]">Views</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#524656]">
                   Real local NextAura screenshots ordered 01–16 across customer, test-mode
                   checkout, admin, and architecture views. Payment options are alternative checkout
                   methods, and Razorpay screens represent test-mode options and progress rather than
@@ -382,9 +384,9 @@ export default function ProjectDetailModal({
                 {project.views.map((view) => (
                   <figure
                     key={view.number}
-                    className="flex flex-col overflow-hidden rounded-xl border border-[#E6E1D8] bg-white"
+                    className="paper-card-soft flex flex-col overflow-hidden bg-white"
                   >
-                    <div className="flex items-center justify-center bg-[#F2EFE9]/70 p-2">
+                    <div className="flex items-center justify-center bg-[#fffaf0] p-2">
                       <img
                         src={view.imageUrl}
                         alt={`${view.number} ${view.title} — ${view.caption}`}
@@ -393,27 +395,27 @@ export default function ProjectDetailModal({
                         className="h-auto max-h-[300px] w-full object-contain"
                       />
                     </div>
-                    <figcaption className="border-t border-[#E6E1D8] px-4 py-3">
-                      <p className="text-sm font-semibold text-[#18181B]">
-                        <span className="mr-2 font-mono text-xs font-semibold text-[#2563EB] tabular-nums">
+                    <figcaption className="border-t border-[#29212b]/15 px-4 py-3">
+                      <p className="text-sm font-semibold text-[#29212b]">
+                        <span className="mr-2 font-mono text-xs font-semibold text-[#7e2853] tabular-nums">
                           {view.number}
                         </span>
                         <span>{view.title}</span>
                       </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#52525B]">{view.caption}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#524656]">{view.caption}</p>
                     </figcaption>
                   </figure>
                 ))}
               </div>
 
-              <div className="mt-8 border-t border-[#E6E1D8] pt-6">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
+              <div className="mt-8 border-t border-[#29212b]/15 pt-6">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
                   My Contribution
                 </h3>
-                <ul className="mt-2.5 grid grid-cols-1 gap-2 text-sm text-[#52525B] sm:grid-cols-2">
+                <ul className="mt-2.5 grid grid-cols-1 gap-2 text-sm text-[#524656] sm:grid-cols-2">
                   {project.contribution.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7e2853]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -423,11 +425,13 @@ export default function ProjectDetailModal({
           )}
 
           {/* Smart Project Recommendations */}
-          <div className="mt-10 border-t border-[#E6E1D8] pt-8">
+          <div className="mt-10 border-t border-[#29212b]/15 pt-8">
             <div className="flex items-baseline justify-between gap-4">
               <div>
-                <p className="text-xs font-medium text-[#2563EB]">Smart Recommendations</p>
-                <h3 className="mt-1 font-editorial text-xl font-semibold text-[#18181B]">
+                <p className="font-handwritten text-xl font-semibold text-[#7e2853]">
+                  smart recommendations
+                </p>
+                <h3 className="mt-0.5 font-editorial text-xl font-semibold text-[#29212b]">
                   More Boards Like This
                 </h3>
               </div>
@@ -439,9 +443,9 @@ export default function ProjectDetailModal({
                   key={rec.id}
                   type="button"
                   onClick={() => onSelectProject(rec)}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-[#E6E1D8] bg-white text-left transition-colors hover:border-[#2563EB]"
+                  className="paper-card-soft group flex flex-col overflow-hidden bg-white text-left transition-transform hover:-translate-y-0.5"
                 >
-                  <div className="aspect-[4/3] w-full overflow-hidden bg-[#F2EFE9]">
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-[#fffaf0]">
                     <img
                       src={rec.imageUrl}
                       alt={rec.imageAlt}
@@ -451,12 +455,12 @@ export default function ProjectDetailModal({
                     />
                   </div>
                   <div className="p-3.5">
-                    <p className="text-[11px] font-medium text-[#71717A]">{rec.category}</p>
+                    <p className="text-[11px] font-medium text-[#7e2853]">{rec.category}</p>
                     <div className="mt-1 flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-[#18181B] group-hover:text-[#2563EB] line-clamp-2">
+                      <p className="text-sm font-semibold text-[#29212b] group-hover:text-[#7e2853] line-clamp-2">
                         {rec.title}
                       </p>
-                      <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-[#71717A] group-hover:text-[#2563EB]" />
+                      <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-[#524656] group-hover:text-[#7e2853]" />
                     </div>
                   </div>
                 </button>

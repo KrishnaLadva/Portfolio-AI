@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight, Loader2, Sparkles } from 'lucide-react';
+import { MotionConfig, motion } from 'motion/react';
 import { AI_LAB_WORKFLOWS } from '../data/portfolioData';
 import type { PortfolioProject, ProfileData } from '../types/portfolio';
 import { buildPortfolioContextPrompt } from '../utils/portfolioLogic';
@@ -68,146 +69,189 @@ export default function AICreativeLab({
     .filter((p): p is PortfolioProject => Boolean(p));
 
   return (
-    <section id="ai-lab" className="scroll-mt-24 border-y border-[#E6E1D8] bg-[#F2EFE9]/50 py-16">
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-sm font-medium text-[#2563EB]">AI Creative Lab</p>
-            <h2 className="mt-2 font-editorial text-3xl font-semibold tracking-tight text-[#18181B] sm:text-4xl">
-              How I Pair AI Tools With Human Craft
-            </h2>
-            <p className="mt-3 max-w-2xl text-base text-[#52525B]">
-              I integrate ChatGPT and Canva AI across research, SEO planning, visual prototyping,
-              and React web builds—always refining outputs with human editorial clarity.
-            </p>
-          </div>
-        </div>
-
-        {/* 6 AI Workflow Cards */}
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {AI_LAB_WORKFLOWS.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col justify-between rounded-2xl border border-[#E6E1D8] bg-white p-6"
-            >
-              <div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-mono text-xs font-medium text-[#2563EB] tabular-nums">
-                    {item.number}.
-                  </span>
-                  <span className="text-xs text-[#71717A]">{item.tools}</span>
-                </div>
-                <h3 className="mt-2 font-editorial text-xl font-semibold text-[#18181B]">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#52525B]">{item.description}</p>
-              </div>
-
-              <div className="mt-5 border-t border-[#F2EFE9] pt-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
-                  Workflow Prompt Example
-                </p>
-                <p className="mt-1.5 text-xs italic leading-relaxed text-[#18181B]">
-                  {item.samplePrompt}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Interactive AI Role-Match Discovery Panel */}
-        <div className="mt-10 rounded-2xl border border-[#E6E1D8] bg-white p-6 sm:p-8">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+    <MotionConfig reducedMotion="user">
+      <section
+        id="ai-lab"
+        className="paper-grid-bg scroll-mt-24 border-b border-[#29212b] py-16"
+      >
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
-                AI-Powered Content Discovery
+              <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
+                ai creative lab
               </p>
-              <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#18181B]">
-                Explore Role Alignment Using My Real Profile
-              </h3>
-              <p className="mt-1.5 text-sm text-[#52525B]">
-                Select a role focus to generate a factual brief connecting my resume skills and
-                projects to your team&apos;s needs.
+              <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl">
+                How I Pair AI Tools With Human Craft
+              </h2>
+              <p className="mt-3 max-w-2xl text-base text-[#524656]">
+                I integrate ChatGPT and Canva AI across research, SEO planning, visual prototyping,
+                and React web builds—always refining outputs with human editorial clarity.
               </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {ROLE_OPTIONS.map((role) => {
-                const isSelected = selectedRole === role && brief !== null;
-                return (
-                  <button
-                    key={role}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => void handleGenerateBrief(role)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                      isSelected
-                        ? 'bg-[#2563EB] text-white'
-                        : 'bg-[#F2EFE9] text-[#18181B] hover:bg-[#E6E1D8]'
-                    } disabled:opacity-60`}
-                  >
-                    {loading && selectedRole === role ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>{role}</span>
-                  </button>
-                );
-              })}
             </div>
           </div>
 
-          {error && (
-            <div role="alert" className="mt-5 rounded-xl border border-[#E6E1D8] bg-[#FAF8F5] p-4 text-sm text-[#52525B]">
-              {error}
-            </div>
-          )}
+          {/* 6 AI Workflow Recipe Cards */}
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {AI_LAB_WORKFLOWS.map((item, idx) => {
+              const tapeClass =
+                idx % 3 === 0
+                  ? 'washi-strip'
+                  : idx % 3 === 1
+                    ? 'washi-strip-peach'
+                    : 'washi-strip-lilac';
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -4, rotate: 0 }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{
+                    duration: 0.32,
+                    delay: Math.min(idx * 0.04, 0.2),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className={`paper-card relative flex flex-col justify-between p-6 mt-2 ${
+                    idx % 2 === 0 ? '-rotate-[0.4deg]' : 'rotate-[0.4deg]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`${tapeClass} pointer-events-none absolute -top-2.5 left-6 h-5 w-16 -rotate-2 rounded-xs`}
+                  />
 
-          {brief && !loading && (
-            <div className="mt-6 grid grid-cols-1 gap-6 border-t border-[#E6E1D8] pt-6 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                  Factual Role Fit: {selectedRole}
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-[#7e2853] tabular-nums">
+                        {item.number}.
+                      </span>
+                      <span className="text-xs font-medium text-[#524656]">{item.tools}</span>
+                    </div>
+                    <h3 className="mt-2 font-editorial text-xl font-semibold text-[#29212b]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#524656]">
+                      {item.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 rounded-xl border border-[#29212b]/20 bg-[#fffaf0] p-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7e2853]">
+                      Workflow Prompt Example
+                    </p>
+                    <p className="mt-1.5 text-xs italic leading-relaxed text-[#29212b]">
+                      {item.samplePrompt}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Interactive AI Role-Match Discovery Panel */}
+          <div className="paper-card mt-10 bg-[#fffaf0] p-6 sm:p-8">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                  AI-Powered Content Discovery
                 </p>
-                <p className="mt-2 text-base leading-relaxed text-[#18181B]">{brief.summary}</p>
-                <ul className="mt-4 space-y-2 text-sm text-[#52525B]">
-                  {brief.alignmentPoints.map((pt, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
+                <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#29212b]">
+                  Explore Role Alignment Using My Real Profile
+                </h3>
+                <p className="mt-1.5 text-sm text-[#524656]">
+                  Select a role focus to generate a factual brief connecting my resume skills and
+                  projects to your team&apos;s needs.
+                </p>
               </div>
 
-              <div className="lg:col-span-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                  Recommended Boards to Inspect
-                </p>
-                <div className="mt-3 space-y-3">
-                  {recommendedProjects.map((proj) => (
+              <div className="flex flex-wrap gap-2">
+                {ROLE_OPTIONS.map((role) => {
+                  const isSelected = selectedRole === role && brief !== null;
+                  return (
                     <button
-                      key={proj.id}
+                      key={role}
                       type="button"
-                      onClick={() => onSelectProject(proj)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E6E1D8] bg-[#FAF8F5] p-3 text-left transition-colors hover:border-[#2563EB]"
+                      disabled={loading}
+                      onClick={() => void handleGenerateBrief(role)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border border-[#29212b] px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
+                        isSelected
+                          ? 'bg-[#7e2853] text-[#fffaf0] shadow-[2px_2px_0_#29212b]'
+                          : 'bg-white text-[#29212b] shadow-[2px_2px_0_#29212b] hover:bg-[#fff19e]'
+                      } disabled:opacity-60`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-medium text-[#2563EB]">{proj.category}</p>
-                        <p className="mt-0.5 text-sm font-semibold text-[#18181B] truncate">
-                          {proj.title}
-                        </p>
-                      </div>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 text-[#52525B]" />
+                      {loading && selectedRole === role ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>{role}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
             </div>
-          )}
+
+            {error && (
+              <div
+                role="alert"
+                className="mt-5 rounded-xl border border-[#29212b] bg-[#fff19e] p-4 text-sm text-[#29212b]"
+              >
+                {error}
+              </div>
+            )}
+
+            {brief && !loading && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+                className="mt-6 grid grid-cols-1 gap-6 border-t border-[#29212b]/15 pt-6 lg:grid-cols-12"
+              >
+                <div className="lg:col-span-7">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                    Factual Role Fit: {selectedRole}
+                  </p>
+                  <p className="mt-2 text-base leading-relaxed text-[#29212b]">{brief.summary}</p>
+                  <ul className="mt-4 space-y-2 text-sm text-[#524656]">
+                    {brief.alignmentPoints.map((pt, i) => (
+                      <li key={i} className="flex items-start gap-2.5">
+                        <span aria-hidden="true" className="text-[#7e2853] font-bold">
+                          ·
+                        </span>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="lg:col-span-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                    Recommended Boards to Inspect
+                  </p>
+                  <div className="mt-3 space-y-3">
+                    {recommendedProjects.map((proj) => (
+                      <button
+                        key={proj.id}
+                        type="button"
+                        onClick={() => onSelectProject(proj)}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#29212b] bg-white p-3 text-left shadow-[2px_3px_0_#29212b] transition-transform hover:-translate-y-0.5 hover:bg-[#fff19e]"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold text-[#7e2853]">{proj.category}</p>
+                          <p className="mt-0.5 text-sm font-semibold text-[#29212b] truncate">
+                            {proj.title}
+                          </p>
+                        </div>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#29212b]" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </MotionConfig>
   );
 }
