@@ -4,6 +4,8 @@ import { Menu, X } from 'lucide-react';
 interface NavbarProps {
   brandName: string;
   isArticleView?: boolean;
+  isAuthenticated?: boolean;
+  activeHash?: string;
   onNavigateSection?: (href: string) => void;
 }
 
@@ -18,9 +20,19 @@ const NAV_LINKS = [
 export default function Navbar({
   brandName,
   isArticleView = false,
+  isAuthenticated = false,
+  activeHash = '',
   onNavigateSection,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const studioHref = isAuthenticated ? '#/dashboard' : '#/login';
+  const studioLabel = isAuthenticated ? 'Dashboard' : 'PortfolioAI';
+  const isStudioActive =
+    activeHash.startsWith('#/dashboard') ||
+    activeHash.startsWith('#/login') ||
+    activeHash.startsWith('#/signup') ||
+    activeHash.startsWith('#/forgot-password') ||
+    activeHash.startsWith('#/u/');
 
   function handleLinkClick(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
     setMobileMenuOpen(false);
@@ -32,7 +44,7 @@ export default function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#29212b] bg-[#fffaf0]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-8 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-6 px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line brand wordmark */}
         <a
           href="#top"
@@ -43,7 +55,7 @@ export default function Navbar({
         </a>
 
         {/* Zone 2: Clean single-line text navigation links */}
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-5 lg:gap-6">
           {NAV_LINKS.map((link) => {
             const isBlogActive = isArticleView && link.href === '#blog';
             return (
@@ -62,6 +74,16 @@ export default function Navbar({
               </a>
             );
           })}
+          <a
+            href={studioHref}
+            onClick={(e) => handleLinkClick(e, studioHref)}
+            aria-current={isStudioActive ? 'page' : undefined}
+            className={`text-sm font-semibold transition-colors duration-150 hover:text-[#7e2853] hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 ${
+              isStudioActive ? 'text-[#7e2853] underline underline-offset-4' : 'text-[#29212b]'
+            }`}
+          >
+            {studioLabel}
+          </a>
         </nav>
 
         {/* Zone 3: Single primary action */}
@@ -108,6 +130,13 @@ export default function Navbar({
                 </a>
               );
             })}
+            <a
+              href={studioHref}
+              onClick={(e) => handleLinkClick(e, studioHref)}
+              className="py-1.5 text-base font-semibold text-[#7e2853]"
+            >
+              {isAuthenticated ? 'PortfolioAI Dashboard' : 'PortfolioAI Login / Sign Up'}
+            </a>
             <a
               href="#contact"
               onClick={(e) => handleLinkClick(e, '#contact')}

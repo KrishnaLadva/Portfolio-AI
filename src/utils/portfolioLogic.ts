@@ -5,6 +5,7 @@ import type {
   ProfileData,
   ProjectCategory,
 } from '../types/portfolio';
+import { FIRESTORE_BOUNDS, FIRESTORE_PATTERNS } from './firebaseSchema';
 
 export function filterAndRankProjects(
   projects: PortfolioProject[],
@@ -95,13 +96,19 @@ export function validateContactForm(values: ContactFormValues): ContactFormError
 
   if (!name) {
     errors.name = 'Please enter your name.';
-  } else if (name.length < 2) {
-    errors.name = 'Name must be at least 2 characters.';
+  } else if (name.length < FIRESTORE_BOUNDS.senderNameMin) {
+    errors.name = `Name must be at least ${FIRESTORE_BOUNDS.senderNameMin} characters.`;
+  } else if (name.length > FIRESTORE_BOUNDS.senderNameMax) {
+    errors.name = `Name must be at most ${FIRESTORE_BOUNDS.senderNameMax} characters.`;
   }
 
   if (!email) {
     errors.email = 'Please enter your email address.';
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  } else if (
+    email.length < FIRESTORE_BOUNDS.contactEmailMin ||
+    email.length > FIRESTORE_BOUNDS.emailMax ||
+    !FIRESTORE_PATTERNS.email.test(email)
+  ) {
     errors.email = 'Please enter a valid email address.';
   }
 
@@ -111,8 +118,10 @@ export function validateContactForm(values: ContactFormValues): ContactFormError
 
   if (!message) {
     errors.message = 'Please share a brief message.';
-  } else if (message.length < 10) {
-    errors.message = 'Message should be at least 10 characters.';
+  } else if (message.length < FIRESTORE_BOUNDS.messageMin) {
+    errors.message = `Message should be at least ${FIRESTORE_BOUNDS.messageMin} characters.`;
+  } else if (message.length > FIRESTORE_BOUNDS.messageMax) {
+    errors.message = `Message must be at most ${FIRESTORE_BOUNDS.messageMax} characters.`;
   }
 
   return errors;

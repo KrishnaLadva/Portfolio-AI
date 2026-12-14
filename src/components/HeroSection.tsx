@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { ArrowDownRight, Bookmark, Download, Layers, MessageSquareText } from 'lucide-react';
+import {
+  ArrowDownRight,
+  Bookmark,
+  Download,
+  Inbox,
+  Layers,
+  LogIn,
+  MessageSquareText,
+} from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { ProfileData } from '../types/portfolio';
 
@@ -8,6 +16,15 @@ interface HeroSectionProps {
   onOpenAssistant: () => void;
   savedCount: number;
   onOpenSavedBoard: () => void;
+  authReady?: boolean;
+  userDisplayName?: string | null;
+  isAdmin?: boolean;
+  newInboxCount?: number;
+  authLoading?: boolean;
+  onSignInWithGoogle?: () => void;
+  onOpenAuth?: () => void;
+  onOpenDashboard?: () => void;
+  onOpenInbox?: () => void;
 }
 
 const MARQUEE_ITEMS = [
@@ -25,6 +42,15 @@ export default function HeroSection({
   onOpenAssistant,
   savedCount,
   onOpenSavedBoard,
+  authReady = false,
+  userDisplayName = null,
+  isAdmin = false,
+  newInboxCount = 0,
+  authLoading = false,
+  onSignInWithGoogle,
+  onOpenAuth,
+  onOpenDashboard,
+  onOpenInbox,
 }: HeroSectionProps) {
   const [imgError, setImgError] = useState(false);
 
@@ -104,6 +130,49 @@ export default function HeroSection({
                   <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Ask Portfolio AI</span>
                 </button>
+                {authReady && !userDisplayName && onOpenAuth && (
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={onOpenAuth}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853] disabled:opacity-50"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                    <span>Build Your Portfolio</span>
+                  </button>
+                )}
+                {authReady && !userDisplayName && !onOpenAuth && onSignInWithGoogle && (
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={onSignInWithGoogle}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853] disabled:opacity-50"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                    <span>{authLoading ? 'Signing in...' : 'Google Sign-In'}</span>
+                  </button>
+                )}
+                {authReady && userDisplayName && isAdmin && onOpenInbox && (
+                  <button
+                    type="button"
+                    onClick={onOpenInbox}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#7e2853] underline decoration-[#7e2853]/45 underline-offset-4 transition-colors hover:text-[#29212b]"
+                  >
+                    <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      Owner Inbox{newInboxCount > 0 ? ` (${newInboxCount} new)` : ''}
+                    </span>
+                  </button>
+                )}
+                {authReady && userDisplayName && onOpenDashboard && (
+                  <button
+                    type="button"
+                    onClick={onOpenDashboard}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#524656] underline decoration-[#29212b]/30 underline-offset-4 transition-colors hover:text-[#7e2853]"
+                  >
+                    <span>Dashboard ({userDisplayName.split(' ')[0]})</span>
+                  </button>
+                )}
               </div>
 
               {/* Tactile Pinterest Scrapbook Desk Keepsakes */}

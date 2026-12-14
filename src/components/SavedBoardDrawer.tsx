@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Bookmark, Check, Copy, Trash2, X } from 'lucide-react';
+import {
+  Bookmark,
+  Check,
+  Cloud,
+  Copy,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type { MoodboardPin } from '../data/portfolioData';
 import type { PortfolioProject } from '../types/portfolio';
 import { formatSavedBoardExport } from '../utils/pinterestBoardLogic';
+import { useFirebase } from '../contexts/FirebaseContext';
+import { FIRESTORE_BOUNDS } from '../utils/firebaseSchema';
 
 interface SavedBoardDrawerProps {
   open: boolean;
@@ -30,6 +42,18 @@ export default function SavedBoardDrawer({
   onInspectMoodPin,
 }: SavedBoardDrawerProps) {
   const [copied, setCopied] = useState(false);
+  const {
+    authReady,
+    user,
+    isVerified,
+    isAdmin,
+    authLoading,
+    authError,
+    clearAuthError,
+    signInWithGoogle,
+    logout,
+    cloudBoardSaving,
+  } = useFirebase();
 
   useEffect(() => {
     if (!open) return;
@@ -93,6 +117,89 @@ export default function SavedBoardDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+          {/* Google Account & Firestore Board Sync Card */}
+          <div className="paper-card-soft bg-[#fff19e]/55 p-4">
+            {authReady && user ? (
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || 'Google profile'}
+                      referrerPolicy="no-referrer"
+                      className="h-10 w-10 shrink-0 rounded-full border border-[#29212b] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#29212b] bg-[#f6b7cb] text-xs font-bold text-[#29212b]">
+                      {(user.displayName || user.email || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-semibold text-[#29212b]">
+                        {user.displayName || 'Google User'}
+                      </p>
+                      {isAdmin && (
+                        <span className="inline-flex items-center gap-1 rounded border border-[#29212b] bg-[#ded5ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#29212b]">
+                          <ShieldCheck className="h-3 w-3 text-[#7e2853]" aria-hidden="true" />
+                          <span>Owner</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-xs text-[#524656]">{user.email}</p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#7e2853]">
+                      <Cloud className="h-3 w-3" aria-hidden="true" />
+                      <span>
+                        {!isVerified
+                          ? 'Verify email to enable cloud sync'
+                          : cloudBoardSaving
+                            ? 'Saving board to Firestore...'
+                            : 'Cloud board sync active'}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={authLoading}
+                  onClick={() => void logout()}
+                  className="paper-btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#29212b]">
+                    Save Your Curated Board Across Devices
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#524656]">
+                    Sign in with Google to sync shortlisted pins and notes to your account.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!authReady || authLoading}
+                  onClick={() => {
+                    clearAuthError();
+                    void signInWithGoogle();
+                  }}
+                  className="paper-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:opacity-55"
+                >
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{authLoading ? 'Signing in...' : 'Sign in with Google'}</span>
+                </button>
+              </div>
+            )}
+            {authError && (
+              <p role="alert" className="mt-2.5 text-xs font-semibold text-[#991B1B]">
+                {authError}
+              </p>
+            )}
+          </div>
+
           {/* Curator Note Pad */}
           <div className="paper-card bg-white p-4">
             <label
@@ -104,6 +211,7 @@ export default function SavedBoardDrawer({
             <textarea
               id="saved-board-note"
               rows={2}
+              maxLength={FIRESTORE_BOUNDS.boardNoteMax}
               value={boardNote}
               onChange={(e) => onUpdateBoardNote(e.target.value)}
               placeholder="Jot down mood notes, shortlisted work, or campaign references..."

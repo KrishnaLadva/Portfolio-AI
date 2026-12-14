@@ -5,12 +5,14 @@ import BirthdayBadge from './BirthdayBadge';
 
 interface AboutSectionProps {
   profile: ProfileData;
+  isCloudAdmin?: boolean;
   onUpdateProfile: (next: ProfileData) => void;
   onResetProfile: () => void;
 }
 
 export default function AboutSection({
   profile,
+  isCloudAdmin = false,
   onUpdateProfile,
   onResetProfile,
 }: AboutSectionProps) {
@@ -65,7 +67,7 @@ export default function AboutSection({
                 className="paper-card-soft inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-[#15803D]"
               >
                 <Check className="h-4 w-4" aria-hidden="true" />
-                <span>Profile updated</span>
+                <span>{isCloudAdmin ? 'Saved to cloud & profile' : 'Profile updated'}</span>
               </span>
             )}
             {!editing && (

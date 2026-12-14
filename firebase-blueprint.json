@@ -1,0 +1,720 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account state and persisted Pinterest board bookmarks/notes.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email (owner/admin readable only).",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL or empty string.",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "description": "Fixed user role; administrators are authorized strictly via provisioned /admins/{uid} role documents.",
+          "enum": ["member"],
+          "maxLength": 20
+        },
+        "boardNote": {
+          "type": "string",
+          "description": "User's saved Pinterest board campaign/moodboard note.",
+          "maxLength": 500
+        },
+        "savedPinIds": {
+          "type": "array",
+          "description": "Ordered list of saved portfolio project and moodboard pin IDs (max 40 items)."
+        },
+        "migratedOwnerPortfolio": {
+          "type": "boolean",
+          "description": "Tracks whether the verified site owner migrated legacy localStorage portfolio records."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "role",
+        "boardNote",
+        "savedPinIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Portfolio": {
+      "title": "Portfolio",
+      "description": "Per-user PortfolioAI workspace profile and public/private visibility configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the portfolio owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-safe public portfolio slug.",
+          "minLength": 3,
+          "maxLength": 60,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "roleTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "publicContactEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "themeAccent": {
+          "type": "string",
+          "enum": ["butter", "pink", "lilac", "peach"],
+          "maxLength": 20
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "migratedFromLegacy": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "displayName",
+        "headline",
+        "roleTitle",
+        "bio",
+        "location",
+        "publicContactEmail",
+        "websiteUrl",
+        "linkedinUrl",
+        "githubUrl",
+        "themeAccent",
+        "isPublic",
+        "migratedFromLegacy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortfolioProjectDoc": {
+      "title": "PortfolioProjectDoc",
+      "description": "User-owned portfolio case study or creative project pin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portfolioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "tags": {
+          "type": "array",
+          "description": "Project skill/tool tags (max 10)."
+        },
+        "liveUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "repoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "portfolioId",
+        "title",
+        "category",
+        "summary",
+        "tags",
+        "liveUrl",
+        "repoUrl",
+        "imageUrl",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkillDoc": {
+      "title": "SkillDoc",
+      "description": "User-owned skill entry with category and proficiency.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portfolioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "proficiency": {
+          "type": "string",
+          "enum": ["Foundational", "Intermediate", "Advanced"],
+          "maxLength": 20
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "portfolioId",
+        "name",
+        "category",
+        "proficiency",
+        "context",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EducationDoc": {
+      "title": "EducationDoc",
+      "description": "User-owned education record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portfolioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "institution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "degree": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fieldOfStudy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "startYear": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "endYear": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "portfolioId",
+        "institution",
+        "degree",
+        "fieldOfStudy",
+        "startYear",
+        "endYear",
+        "notes",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExperienceDoc": {
+      "title": "ExperienceDoc",
+      "description": "User-owned work or internship experience record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portfolioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "period": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "portfolioId",
+        "organization",
+        "roleTitle",
+        "period",
+        "description",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CertificationDoc": {
+      "title": "CertificationDoc",
+      "description": "User-owned certification or credential record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "portfolioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "issueDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "credentialUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "portfolioId",
+        "title",
+        "issuer",
+        "issueDate",
+        "credentialUrl",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Authenticated visitor collaboration inquiry persisted for Krishna's reply inbox.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the verified sender.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Sender full name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "senderEmail": {
+          "type": "string",
+          "description": "Reply-to email address for the inquiry.",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "collaborationType": {
+          "type": "string",
+          "description": "Selected collaboration topic.",
+          "enum": [
+            "Digital Marketing Internship",
+            "Social Media & Content Creation",
+            "SEO & Website Support",
+            "General Inquiry"
+          ],
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "description": "Inquiry message body.",
+          "minLength": 10,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "description": "Inbox triage state.",
+          "enum": ["new", "read", "replied"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "senderUid",
+        "senderName",
+        "senderEmail",
+        "collaborationType",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessageAdminNote": {
+      "title": "ContactMessageAdminNote",
+      "description": "Confidential admin-only reply draft/internal note paired 1:1 with a contact_messages document.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminReplyNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "messageId",
+        "adminReplyNote",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Provisioned administrator role marker (read-only self-check by verified user; written only via Firebase Console or Admin SDK).",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["role", "active"]
+    },
+    "PortfolioConfig": {
+      "title": "PortfolioConfig",
+      "description": "Admin-managed portfolio headline, bio, and external project links (no PII stored).",
+      "type": "object",
+      "properties": {
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "heroIntro": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "aboutIntro": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "nextAuraLiveDemoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "nextAuraGithubUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "heroHeadline",
+        "heroIntro",
+        "aboutIntro",
+        "linkedinUrl",
+        "nextAuraLiveDemoUrl",
+        "nextAuraGithubUrl",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user document storing verified identity metadata, saved Pinterest pin IDs, board notes, and owner migration state."
+    },
+    "/portfolios/{portfolioId}": {
+      "schema": { "$ref": "#/entities/Portfolio" },
+      "description": "Multi-user portfolio profile document (publicly readable only when isPublic == true; writable only by authenticated verified owner)."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProjectDoc" },
+      "description": "User-owned portfolio project pins bound to ownerId and portfolioId."
+    },
+    "/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillDoc" },
+      "description": "User-owned skill entries bound to ownerId and portfolioId."
+    },
+    "/education/{educationId}": {
+      "schema": { "$ref": "#/entities/EducationDoc" },
+      "description": "User-owned education entries bound to ownerId and portfolioId."
+    },
+    "/experience/{experienceId}": {
+      "schema": { "$ref": "#/entities/ExperienceDoc" },
+      "description": "User-owned work or internship experience entries bound to ownerId and portfolioId."
+    },
+    "/certifications/{certificationId}": {
+      "schema": { "$ref": "#/entities/CertificationDoc" },
+      "description": "User-owned certifications bound to ownerId and portfolioId."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Server/Console-provisioned admin role documents; verified users can read only their own /admins/{uid} record."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Protected contact inquiries created by verified signed-in users; senders may read their own message status."
+    },
+    "/contact_message_notes/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessageAdminNote" },
+      "description": "Confidential admin-only notes for contact inquiries; strictly inaccessible to message senders and visitors."
+    },
+    "/portfolio_config/{docId}": {
+      "schema": { "$ref": "#/entities/PortfolioConfig" },
+      "description": "Non-PII public showcase overrides editable only by the authenticated portfolio admin."
+    }
+  }
+}

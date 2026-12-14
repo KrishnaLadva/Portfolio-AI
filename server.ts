@@ -1,10 +1,17 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'node:fs';
+import { createServer } from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { createBlogCommentsStore } from './server/blogCommentsStore.ts';
 import type { CommentReceipt } from './server/blogCommentsStore.ts';
+import {
+  parseGeminiErrorDetails,
+  parseGeminiJsonPayload,
+  withGeminiRetry,
+} from './server/geminiHelpers.ts';
 import { BLOG_ARTICLES } from './src/data/blogData.ts';
 import type { BlogCommentStatus } from './src/types/blog.ts';
 
@@ -38,9 +45,8 @@ function getGeminiClient(): GoogleGenAI {
 }
 
 function handleGeminiError(res: express.Response, error: unknown) {
-  const message = error instanceof Error ? error.message : 'Unexpected server error';
-  const status = message.includes('GEMINI_API_KEY') ? 503 : 500;
-  res.status(status).json({ error: message });
+  const parsed = parseGeminiErrorDetails(error);
+  res.status(parsed.status).json({ error: parsed.message });
 }
 
 app.post('/api/ai/search', async (req, res) => {
@@ -66,33 +72,37 @@ app.post('/api/ai/search', async (req, res) => {
       tags: p.tags,
     }));
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: `Visitor search query: "${query.trim()}"\n\nPortfolio projects:\n${JSON.stringify(projectSummary, null, 2)}`,
-      config: {
-        systemInstruction:
-          'You are a portfolio discovery engine for Krishna Ladva. Rank the matching project IDs from most relevant to least relevant for the visitor query, and write a brief, factual 1-sentence discovery insight referencing only real details from the provided projects. Never invent metrics or employers.',
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            matchedIds: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description: 'Ordered array of matching project IDs (most relevant first). Empty array if none match.',
+    const response = await withGeminiRetry(() =>
+      ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `Visitor search query: "${query.trim()}"\n\nPortfolio projects:\n${JSON.stringify(projectSummary, null, 2)}`,
+        config: {
+          systemInstruction:
+            'You are a portfolio discovery engine for Krishna Ladva. Rank the matching project IDs from most relevant to least relevant for the visitor query, and write a brief, factual 1-sentence discovery insight referencing only real details from the provided projects. Never invent metrics or employers.',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              matchedIds: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'Ordered array of matching project IDs (most relevant first). Empty array if none match.',
+              },
+              discoveryNote: {
+                type: Type.STRING,
+                description: 'Concise 1-sentence factual explanation of why these boards match.',
+              },
             },
-            discoveryNote: {
-              type: Type.STRING,
-              description: 'Concise 1-sentence factual explanation of why these boards match.',
-            },
+            required: ['matchedIds', 'discoveryNote'],
           },
-          required: ['matchedIds', 'discoveryNote'],
         },
-      },
-    });
+      }),
+    );
 
-    const parsed = JSON.parse((response.text ?? '{}').trim());
+    const parsed = parseGeminiJsonPayload<{ matchedIds?: unknown; discoveryNote?: unknown }>(
+      response.text,
+    );
     res.json({
       matchedIds: Array.isArray(parsed.matchedIds) ? parsed.matchedIds : [],
       discoveryNote: typeof parsed.discoveryNote === 'string' ? parsed.discoveryNote : '',
@@ -122,17 +132,19 @@ app.post('/api/ai/assistant', async (req, res) => {
       ? `Recent conversation:\n${historyText}\n\nNew visitor question: ${question.trim()}`
       : `Visitor question: ${question.trim()}`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        systemInstruction:
-          typeof contextPrompt === 'string' && contextPrompt.trim()
-            ? contextPrompt
-            : 'You are a helpful portfolio assistant for Krishna Ladva. Only state factual details provided.',
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-      },
-    });
+    const response = await withGeminiRetry(() =>
+      ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction:
+            typeof contextPrompt === 'string' && contextPrompt.trim()
+              ? contextPrompt
+              : 'You are a helpful portfolio assistant for Krishna Ladva. Only state factual details provided.',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      }),
+    );
 
     res.json({ reply: response.text ?? 'I could not generate a response right now.' });
   } catch (error) {
@@ -149,34 +161,36 @@ app.post('/api/ai/discover', async (req, res) => {
     }
 
     const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: `Explain concisely how Krishna Ladva's actual resume skills, BCA background, and portfolio boards align with this role focus: "${roleFocus.trim()}".`,
-      config: {
-        systemInstruction:
-          (typeof contextPrompt === 'string' ? contextPrompt : '') +
-          '\nReturn structured JSON with a 2-sentence headline summary, 3 concrete factual alignment points, and 2 recommended portfolio project IDs from the provided list.',
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            summary: { type: Type.STRING },
-            alignmentPoints: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
+    const response = await withGeminiRetry(() =>
+      ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `Explain concisely how Krishna Ladva's actual resume skills, BCA background, and portfolio boards align with this role focus: "${roleFocus.trim()}".`,
+        config: {
+          systemInstruction:
+            (typeof contextPrompt === 'string' ? contextPrompt : '') +
+            '\nReturn structured JSON with a 2-sentence headline summary, 3 concrete factual alignment points, and 2 recommended portfolio project IDs from the provided list.',
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              summary: { type: Type.STRING },
+              alignmentPoints: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              recommendedProjectIds: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
             },
-            recommendedProjectIds: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
+            required: ['summary', 'alignmentPoints', 'recommendedProjectIds'],
           },
-          required: ['summary', 'alignmentPoints', 'recommendedProjectIds'],
         },
-      },
-    });
+      }),
+    );
 
-    const parsed = JSON.parse((response.text ?? '{}').trim());
+    const parsed = parseGeminiJsonPayload(response.text);
     res.json(parsed);
   } catch (error) {
     handleGeminiError(res, error);
@@ -407,22 +421,45 @@ app.delete('/api/blog/comments/:id', (req, res) => {
 });
 
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  const httpServer = createServer(app);
+  const isProd = process.env.NODE_ENV === 'production';
+  const distPath = path.resolve(__dirname, 'dist');
+  const indexHtmlPath = path.join(distPath, 'index.html');
+
+  let useViteMiddleware = !isProd;
+
+  if (isProd && !fs.existsSync(indexHtmlPath)) {
+    try {
+      const { build } = await import('vite');
+      await build();
+    } catch (buildError) {
+      console.warn('Production auto-build failed, falling back to Vite middleware:', buildError);
+      useViteMiddleware = true;
+    }
+  }
+
+  if (!useViteMiddleware && fs.existsSync(indexHtmlPath)) {
+    app.use(express.static(distPath));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/')) {
+        next();
+        return;
+      }
+      res.sendFile(indexHtmlPath);
+    });
+  } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://localhost:${PORT}`);
   });
 }

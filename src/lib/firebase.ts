@@ -1,0 +1,459 @@
+import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import {
+  GoogleAuthProvider,
+  browserLocalPersistence,
+  createUserWithEmailAndPassword,
+  getAuth,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  type Auth,
+  type User,
+} from 'firebase/auth';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  type Firestore,
+} from 'firebase/firestore';
+import bundledConfig from '../../firebase-applet-config.json';
+
+export type ViteEnvMap = Record<string, string | undefined>;
+
+function getImportMetaEnv(): ViteEnvMap {
+  return (import.meta as unknown as { env?: ViteEnvMap }).env ?? {};
+}
+
+const REQUIRED_VITE_FIREBASE_KEYS = [
+  'VITE_FIREBASE_API_KEY',
+  'VITE_FIREBASE_AUTH_DOMAIN',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_FIREBASE_STORAGE_BUCKET',
+  'VITE_FIREBASE_MESSAGING_SENDER_ID',
+  'VITE_FIREBASE_APP_ID',
+] as const;
+
+export type FirebaseConfigSource = 'env' | 'mixed' | 'applet-config-fallback';
+
+export interface FirebaseConfigDiagnostics {
+  configSource: FirebaseConfigSource;
+  presentEnvKeys: string[];
+  missingEnvKeys: string[];
+  configWarnings: string[];
+  configErrors: string[];
+  isValid: boolean;
+  projectId: string;
+  authDomain: string;
+  firestoreDatabaseId: string;
+}
+
+export interface FirebaseConnectionReport {
+  ok: boolean;
+  reachable: boolean;
+  status:
+    | 'connected'
+    | 'reachable-permission-check'
+    | 'database-not-found'
+    | 'offline-or-misconfigured'
+    | 'error';
+  message: string;
+  checkedAt: string;
+  latencyMs: number;
+  diagnostics: FirebaseConfigDiagnostics;
+}
+
+function readEnvString(env: ViteEnvMap, ...keys: string[]): { value: string; matchedKey: string | null } {
+  for (const key of keys) {
+    const raw = env[key];
+    if (typeof raw === 'string' && raw.trim().length > 0) {
+      return { value: raw.trim(), matchedKey: key };
+    }
+  }
+  return { value: '', matchedKey: null };
+}
+
+export function isMeasurementIdMistakenForDatabaseId(value: string): boolean {
+  return /^G-[A-Z0-9]+$/i.test(value.trim());
+}
+
+export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportMetaEnv()): {
+  config: {
+    apiKey: string;
+    authDomain: string;
+    projectId: string;
+    storageBucket: string;
+    messagingSenderId: string;
+    appId: string;
+    firestoreDatabaseId: string;
+  };
+  diagnostics: FirebaseConfigDiagnostics;
+} {
+  const apiKeyRes = readEnvString(env, 'VITE_FIREBASE_API_KEY');
+  const authDomainRes = readEnvString(env, 'VITE_FIREBASE_AUTH_DOMAIN');
+  const projectIdRes = readEnvString(env, 'VITE_FIREBASE_PROJECT_ID');
+  const storageBucketRes = readEnvString(env, 'VITE_FIREBASE_STORAGE_BUCKET');
+  const messagingSenderIdRes = readEnvString(env, 'VITE_FIREBASE_MESSAGING_SENDER_ID');
+  const appIdRes = readEnvString(env, 'VITE_FIREBASE_APP_ID');
+  const databaseIdRes = readEnvString(
+    env,
+    'VITE_FIREBASE_DATABASE_ID',
+    'VITE_FIREBASE_FIRESTORE_DATABASE_ID',
+  );
+
+  const presentEnvKeys: string[] = [];
+  const missingEnvKeys: string[] = [];
+  const configWarnings: string[] = [];
+  const configErrors: string[] = [];
+
+  const envMapCheck: Array<[string, string | null]> = [
+    ['VITE_FIREBASE_API_KEY', apiKeyRes.matchedKey],
+    ['VITE_FIREBASE_AUTH_DOMAIN', authDomainRes.matchedKey],
+    ['VITE_FIREBASE_PROJECT_ID', projectIdRes.matchedKey],
+    ['VITE_FIREBASE_STORAGE_BUCKET', storageBucketRes.matchedKey],
+    ['VITE_FIREBASE_MESSAGING_SENDER_ID', messagingSenderIdRes.matchedKey],
+    ['VITE_FIREBASE_APP_ID', appIdRes.matchedKey],
+  ];
+
+  for (const [canonicalKey, matchedKey] of envMapCheck) {
+    if (matchedKey) {
+      presentEnvKeys.push(matchedKey);
+    } else {
+      missingEnvKeys.push(canonicalKey);
+    }
+  }
+  if (databaseIdRes.matchedKey) {
+    presentEnvKeys.push(databaseIdRes.matchedKey);
+  }
+
+  const isCustomEnvProject =
+    Boolean(projectIdRes.value) && projectIdRes.value !== bundledConfig.projectId;
+
+  let resolvedDatabaseId = databaseIdRes.value;
+  if (resolvedDatabaseId && isMeasurementIdMistakenForDatabaseId(resolvedDatabaseId)) {
+    configWarnings.push(
+      `VITE_FIREBASE_DATABASE_ID ("${resolvedDatabaseId}") looks like a Google Analytics Measurement ID (G-...), not a Firestore database ID. Falling back to "(default)".`,
+    );
+    resolvedDatabaseId = '';
+  }
+
+  const config = isCustomEnvProject
+    ? {
+        apiKey: apiKeyRes.value,
+        authDomain: authDomainRes.value,
+        projectId: projectIdRes.value,
+        storageBucket: storageBucketRes.value,
+        messagingSenderId: messagingSenderIdRes.value,
+        appId: appIdRes.value,
+        firestoreDatabaseId: resolvedDatabaseId || '(default)',
+      }
+    : {
+        apiKey: apiKeyRes.value || bundledConfig.apiKey || '',
+        authDomain: authDomainRes.value || bundledConfig.authDomain || '',
+        projectId: projectIdRes.value || bundledConfig.projectId || '',
+        storageBucket: storageBucketRes.value || bundledConfig.storageBucket || '',
+        messagingSenderId: messagingSenderIdRes.value || bundledConfig.messagingSenderId || '',
+        appId: appIdRes.value || bundledConfig.appId || '',
+        firestoreDatabaseId: resolvedDatabaseId || bundledConfig.firestoreDatabaseId || '(default)',
+      };
+
+  if (!config.apiKey) configErrors.push('Missing Firebase apiKey (VITE_FIREBASE_API_KEY).');
+  if (!config.authDomain) configErrors.push('Missing Firebase authDomain (VITE_FIREBASE_AUTH_DOMAIN).');
+  if (!config.projectId) configErrors.push('Missing Firebase projectId (VITE_FIREBASE_PROJECT_ID).');
+  if (!config.appId) configErrors.push('Missing Firebase appId (VITE_FIREBASE_APP_ID).');
+  if (!config.firestoreDatabaseId) {
+    configErrors.push('Missing Firestore databaseId (VITE_FIREBASE_DATABASE_ID).');
+  }
+
+  let configSource: FirebaseConfigSource = 'applet-config-fallback';
+  const requiredPresentCount = REQUIRED_VITE_FIREBASE_KEYS.filter((key) =>
+    presentEnvKeys.includes(key),
+  ).length;
+  if (requiredPresentCount === REQUIRED_VITE_FIREBASE_KEYS.length) {
+    configSource = 'env';
+  } else if (presentEnvKeys.length > 0) {
+    configSource = 'mixed';
+  }
+
+  return {
+    config,
+    diagnostics: {
+      configSource,
+      presentEnvKeys,
+      missingEnvKeys,
+      configWarnings,
+      configErrors,
+      isValid: configErrors.length === 0,
+      projectId: config.projectId,
+      authDomain: config.authDomain,
+      firestoreDatabaseId: config.firestoreDatabaseId,
+    },
+  };
+}
+
+const resolved = resolveFirebaseConfigurationFromEnv();
+
+export const resolvedFirebaseConfig = resolved.config;
+export const firebaseConfigDiagnostics: FirebaseConfigDiagnostics = resolved.diagnostics;
+
+if (firebaseConfigDiagnostics.configWarnings.length > 0) {
+  console.warn(
+    'Firebase configuration warning:',
+    firebaseConfigDiagnostics.configWarnings.join(' | '),
+  );
+}
+
+if (!firebaseConfigDiagnostics.isValid) {
+  console.error(
+    'Firebase configuration errors detected:',
+    firebaseConfigDiagnostics.configErrors.join(' | '),
+  );
+}
+
+export const firebaseApp: FirebaseApp =
+  getApps().length > 0 ? getApp() : initializeApp(resolvedFirebaseConfig);
+
+export const db: Firestore = getFirestore(
+  firebaseApp,
+  resolvedFirebaseConfig.firestoreDatabaseId,
+);
+export const auth: Auth = getAuth(firebaseApp);
+
+export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+// Persistent login session across browser tabs and page reloads
+void setPersistence(auth, browserLocalPersistence).catch((error) => {
+  console.warn('Could not configure local auth persistence:', error);
+});
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function extractFriendlyFirestoreMessage(error: unknown, fallback = 'Firestore request could not be completed.'): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as { error?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error.trim()) {
+        return parsed.error.trim();
+      }
+    } catch {
+      // Fall through to raw trimmed string
+    }
+  }
+  return trimmed;
+}
+
+export function logFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): string {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  return JSON.stringify(errInfo);
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): never {
+  const serialized = logFirestoreError(error, operationType, path);
+  throw new Error(serialized);
+}
+
+export async function testConnection(): Promise<FirebaseConnectionReport> {
+  const startedAt = Date.now();
+  const checkedAt = new Date().toISOString();
+
+  if (!firebaseConfigDiagnostics.isValid) {
+    return {
+      ok: false,
+      reachable: false,
+      status: 'offline-or-misconfigured',
+      message: firebaseConfigDiagnostics.configErrors.join(' '),
+      checkedAt,
+      latencyMs: Date.now() - startedAt,
+      diagnostics: firebaseConfigDiagnostics,
+    };
+  }
+
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    return {
+      ok: true,
+      reachable: true,
+      status: 'connected',
+      message: `Connected cleanly to Cloud Firestore (${resolvedFirebaseConfig.projectId} / ${resolvedFirebaseConfig.firestoreDatabaseId}).`,
+      checkedAt,
+      latencyMs: Date.now() - startedAt,
+      diagnostics: firebaseConfigDiagnostics,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as { code: unknown }).code)
+        : '';
+
+    if (code === 'not-found' || message.toLowerCase().includes('not_found')) {
+      return {
+        ok: false,
+        reachable: true,
+        status: 'database-not-found',
+        message: `Firestore database "${resolvedFirebaseConfig.firestoreDatabaseId}" was not found on project "${resolvedFirebaseConfig.projectId}". Create Cloud Firestore in Firebase Console or check VITE_FIREBASE_DATABASE_ID.`,
+        checkedAt,
+        latencyMs: Date.now() - startedAt,
+        diagnostics: firebaseConfigDiagnostics,
+      };
+    }
+
+    if (message.includes('the client is offline') || code === 'unavailable') {
+      console.error('Please check your Firebase configuration.', message);
+      return {
+        ok: false,
+        reachable: false,
+        status: 'offline-or-misconfigured',
+        message:
+          'Client could not reach Cloud Firestore server (check that Cloud Firestore is created in Firebase Console and VITE_FIREBASE_DATABASE_ID is "(default)" or a valid database ID).',
+        checkedAt,
+        latencyMs: Date.now() - startedAt,
+        diagnostics: firebaseConfigDiagnostics,
+      };
+    }
+
+    if (
+      code === 'permission-denied' ||
+      message.toLowerCase().includes('missing or insufficient permissions')
+    ) {
+      return {
+        ok: true,
+        reachable: true,
+        status: 'reachable-permission-check',
+        message:
+          'Cloud Firestore endpoint reachable; security rules actively enforced on unauthenticated read.',
+        checkedAt,
+        latencyMs: Date.now() - startedAt,
+        diagnostics: firebaseConfigDiagnostics,
+      };
+    }
+
+    return {
+      ok: false,
+      reachable: false,
+      status: 'error',
+      message,
+      checkedAt,
+      latencyMs: Date.now() - startedAt,
+      diagnostics: firebaseConfigDiagnostics,
+    };
+  }
+}
+
+export async function signInWithGooglePopup(): Promise<User> {
+  const result = await signInWithPopup(auth, googleProvider);
+  return result.user;
+}
+
+export async function signUpWithEmailPassword(params: {
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<User> {
+  const credential = await createUserWithEmailAndPassword(
+    auth,
+    params.email.trim(),
+    params.password,
+  );
+  if (params.displayName.trim()) {
+    await updateProfile(credential.user, {
+      displayName: params.displayName.trim().slice(0, 80),
+    });
+  }
+  await sendEmailVerification(credential.user);
+  return credential.user;
+}
+
+export async function signInWithEmailPassword(params: {
+  email: string;
+  password: string;
+}): Promise<User> {
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    params.email.trim(),
+    params.password,
+  );
+  return credential.user;
+}
+
+export async function sendPasswordResetForEmail(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email.trim());
+}
+
+export async function sendVerificationEmailToCurrentUser(): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('No signed-in user found.');
+  }
+  await sendEmailVerification(auth.currentUser);
+}
+
+export async function reloadCurrentAuthUser(): Promise<User | null> {
+  if (!auth.currentUser) return null;
+  await auth.currentUser.reload();
+  await auth.currentUser.getIdToken(true);
+  return auth.currentUser;
+}
+
+export async function signOutFirebaseUser(): Promise<void> {
+  await signOut(auth);
+}
+
+export function getFirebaseConsoleQuotaUrl(): string {
+  return `https://console.firebase.google.com/project/${resolvedFirebaseConfig.projectId}/firestore/databases/${resolvedFirebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
+}

@@ -1,0 +1,838 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Role-based administrator authorization via provisioned /admins/{uid} documents
+    function isAdmin() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('role', '') == 'admin'
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', false) == true;
+    }
+
+    function ownsPortfolio(portfolioId) {
+      return isValidId(portfolioId)
+        && exists(/databases/$(database)/documents/portfolios/$(portfolioId))
+        && get(/databases/$(database)/documents/portfolios/$(portfolioId)).data.ownerId == request.auth.uid;
+    }
+
+    function isPortfolioPublic(portfolioId) {
+      return isValidId(portfolioId)
+        && exists(/databases/$(database)/documents/portfolios/$(portfolioId))
+        && get(/databases/$(database)/documents/portfolios/$(portfolioId)).data.isPublic == true;
+    }
+
+    // Entity blueprint validators synchronized with firebase-blueprint.json
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'boardNote',
+          'savedPinIds',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'role',
+          'boardNote',
+          'savedPinIds',
+          'migratedOwnerPortfolio',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.role is string && data.role == 'member' && data.role.size() <= 20
+        && data.boardNote is string && data.boardNote.size() <= 500
+        && data.savedPinIds is list && data.savedPinIds.size() <= 40
+        && (data.savedPinIds.size() == 0 || (data.savedPinIds[0] is string && data.savedPinIds[0].size() <= 80))
+        && (!('migratedOwnerPortfolio' in data) || data.migratedOwnerPortfolio is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolio(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'slug',
+          'displayName',
+          'headline',
+          'roleTitle',
+          'bio',
+          'location',
+          'publicContactEmail',
+          'websiteUrl',
+          'linkedinUrl',
+          'githubUrl',
+          'themeAccent',
+          'isPublic',
+          'migratedFromLegacy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'slug',
+          'displayName',
+          'headline',
+          'roleTitle',
+          'bio',
+          'location',
+          'publicContactEmail',
+          'websiteUrl',
+          'linkedinUrl',
+          'githubUrl',
+          'themeAccent',
+          'isPublic',
+          'migratedFromLegacy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 60 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.headline is string && data.headline.size() <= 140
+        && data.roleTitle is string && data.roleTitle.size() <= 100
+        && data.bio is string && data.bio.size() <= 1000
+        && data.location is string && data.location.size() <= 100
+        && data.publicContactEmail is string && data.publicContactEmail.size() <= 160
+        && data.websiteUrl is string && data.websiteUrl.size() <= 300
+        && data.linkedinUrl is string && data.linkedinUrl.size() <= 300
+        && data.githubUrl is string && data.githubUrl.size() <= 300
+        && data.themeAccent is string && data.themeAccent.size() <= 20 && data.themeAccent in ['butter', 'pink', 'lilac', 'peach']
+        && data.isPublic is bool
+        && data.migratedFromLegacy is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'portfolioId',
+          'title',
+          'category',
+          'summary',
+          'tags',
+          'liveUrl',
+          'repoUrl',
+          'imageUrl',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'portfolioId',
+          'title',
+          'category',
+          'summary',
+          'tags',
+          'liveUrl',
+          'repoUrl',
+          'imageUrl',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.portfolioId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
+        && data.tags is list && data.tags.size() <= 10
+        && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40))
+        && data.liveUrl is string && data.liveUrl.size() <= 300
+        && data.repoUrl is string && data.repoUrl.size() <= 300
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkill(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'portfolioId',
+          'name',
+          'category',
+          'proficiency',
+          'context',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'portfolioId',
+          'name',
+          'category',
+          'proficiency',
+          'context',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.portfolioId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.proficiency is string && data.proficiency.size() <= 20 && data.proficiency in ['Foundational', 'Intermediate', 'Advanced']
+        && data.context is string && data.context.size() <= 300
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEducation(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'portfolioId',
+          'institution',
+          'degree',
+          'fieldOfStudy',
+          'startYear',
+          'endYear',
+          'notes',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'portfolioId',
+          'institution',
+          'degree',
+          'fieldOfStudy',
+          'startYear',
+          'endYear',
+          'notes',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.portfolioId)
+        && data.institution is string && data.institution.size() >= 1 && data.institution.size() <= 120
+        && data.degree is string && data.degree.size() >= 1 && data.degree.size() <= 120
+        && data.fieldOfStudy is string && data.fieldOfStudy.size() <= 100
+        && data.startYear is string && data.startYear.size() <= 20
+        && data.endYear is string && data.endYear.size() <= 20
+        && data.notes is string && data.notes.size() <= 400
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExperience(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'portfolioId',
+          'organization',
+          'roleTitle',
+          'period',
+          'description',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'portfolioId',
+          'organization',
+          'roleTitle',
+          'period',
+          'description',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.portfolioId)
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120
+        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 120
+        && data.period is string && data.period.size() <= 60
+        && data.description is string && data.description.size() <= 800
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertification(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'portfolioId',
+          'title',
+          'issuer',
+          'issueDate',
+          'credentialUrl',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'portfolioId',
+          'title',
+          'issuer',
+          'issueDate',
+          'credentialUrl',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.portfolioId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.issuer is string && data.issuer.size() >= 1 && data.issuer.size() <= 120
+        && data.issueDate is string && data.issueDate.size() <= 40
+        && data.credentialUrl is string && data.credentialUrl.size() <= 300
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+          'senderUid',
+          'senderName',
+          'senderEmail',
+          'collaborationType',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'senderUid',
+          'senderName',
+          'senderEmail',
+          'collaborationType',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.senderUid)
+        && data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 80
+        && data.senderEmail is string && data.senderEmail.size() >= 5 && data.senderEmail.size() <= 160 && data.senderEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.collaborationType is string && data.collaborationType.size() <= 60
+        && data.collaborationType in [
+          'Digital Marketing Internship',
+          'Social Media & Content Creation',
+          'SEO & Website Support',
+          'General Inquiry'
+        ]
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 1500
+        && data.status is string && data.status.size() <= 20 && data.status in ['new', 'read', 'replied']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactAdminNote(data) {
+      return data.keys().hasAll([
+          'messageId',
+          'adminReplyNote',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId',
+          'adminReplyNote',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.messageId)
+        && data.adminReplyNote is string && data.adminReplyNote.size() <= 500
+        && isValidId(data.updatedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioConfig(data) {
+      return data.keys().hasAll([
+          'heroHeadline',
+          'heroIntro',
+          'aboutIntro',
+          'linkedinUrl',
+          'nextAuraLiveDemoUrl',
+          'nextAuraGithubUrl',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'heroHeadline',
+          'heroIntro',
+          'aboutIntro',
+          'linkedinUrl',
+          'nextAuraLiveDemoUrl',
+          'nextAuraGithubUrl',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.heroHeadline is string && data.heroHeadline.size() >= 5 && data.heroHeadline.size() <= 140
+        && data.heroIntro is string && data.heroIntro.size() >= 10 && data.heroIntro.size() <= 600
+        && data.aboutIntro is string && data.aboutIntro.size() >= 10 && data.aboutIntro.size() <= 800
+        && data.linkedinUrl is string && data.linkedinUrl.size() <= 300
+        && data.nextAuraLiveDemoUrl is string && data.nextAuraLiveDemoUrl.size() <= 300
+        && data.nextAuraGithubUrl is string && data.nextAuraGithubUrl.size() <= 300
+        && isValidId(data.updatedBy)
+        && data.updatedAt is timestamp;
+    }
+
+    // Provisioned administrator role documents (verified self-read only; provisioned server-side or via Console)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    // Private per-user board state & profile metadata
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'boardNote',
+          'savedPinIds',
+          'migratedOwnerPortfolio',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Multi-user portfolios (private unless explicitly marked isPublic == true)
+    match /portfolios/{portfolioId} {
+      allow get: if isValidId(portfolioId) && (
+        existing().isPublic == true ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().isPublic == true
+        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(portfolioId)
+        && portfolioId == request.auth.uid
+        && isValidPortfolio(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(portfolioId)
+        && isValidPortfolio(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug',
+          'displayName',
+          'headline',
+          'roleTitle',
+          'bio',
+          'location',
+          'publicContactEmail',
+          'websiteUrl',
+          'linkedinUrl',
+          'githubUrl',
+          'themeAccent',
+          'isPublic',
+          'migratedFromLegacy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(portfolioId) && (
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+    }
+
+    // User-owned projects (public only when BOTH record and parent portfolio are public)
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
+        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().portfolioId == request.auth.uid
+        && ownsPortfolio(incoming().portfolioId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().portfolioId == existing().portfolioId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'summary',
+          'tags',
+          'liveUrl',
+          'repoUrl',
+          'imageUrl',
+          'isPublic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(projectId) && (
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+    }
+
+    // User-owned skills (public only when BOTH record and parent portfolio are public)
+    match /skills/{skillId} {
+      allow get: if isValidId(skillId) && (
+        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
+        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(skillId)
+        && isValidSkill(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().portfolioId == request.auth.uid
+        && ownsPortfolio(incoming().portfolioId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(skillId)
+        && isValidSkill(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().portfolioId == existing().portfolioId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'category',
+          'proficiency',
+          'context',
+          'isPublic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(skillId) && (
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+    }
+
+    // User-owned education records (public only when BOTH record and parent portfolio are public)
+    match /education/{educationId} {
+      allow get: if isValidId(educationId) && (
+        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
+        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(educationId)
+        && isValidEducation(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().portfolioId == request.auth.uid
+        && ownsPortfolio(incoming().portfolioId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(educationId)
+        && isValidEducation(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().portfolioId == existing().portfolioId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'institution',
+          'degree',
+          'fieldOfStudy',
+          'startYear',
+          'endYear',
+          'notes',
+          'isPublic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(educationId) && (
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+    }
+
+    // User-owned experience records (public only when BOTH record and parent portfolio are public)
+    match /experience/{experienceId} {
+      allow get: if isValidId(experienceId) && (
+        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
+        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(experienceId)
+        && isValidExperience(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().portfolioId == request.auth.uid
+        && ownsPortfolio(incoming().portfolioId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(experienceId)
+        && isValidExperience(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().portfolioId == existing().portfolioId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'organization',
+          'roleTitle',
+          'period',
+          'description',
+          'isPublic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(experienceId) && (
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+    }
+
+    // User-owned certification records (public only when BOTH record and parent portfolio are public)
+    match /certifications/{certificationId} {
+      allow get: if isValidId(certificationId) && (
+        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
+        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(certificationId)
+        && isValidCertification(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().portfolioId == request.auth.uid
+        && ownsPortfolio(incoming().portfolioId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(certificationId)
+        && isValidCertification(incoming())
+        && (existing().ownerId == request.auth.uid || isAdmin())
+        && incoming().ownerId == existing().ownerId
+        && incoming().portfolioId == existing().portfolioId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'issuer',
+          'issueDate',
+          'credentialUrl',
+          'isPublic',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(certificationId) && (
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+    }
+
+    // Contact form inquiries for admin inbox & verified sender status tracking (confidential notes stored separately)
+    match /contact_messages/{messageId} {
+      allow get: if isValidId(messageId) && (
+        isAdmin() || (isVerifiedUser() && existing().senderUid == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || (
+        isVerifiedUser() && existing().senderUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().senderUid == existing().senderUid
+        && incoming().senderName == existing().senderName
+        && incoming().senderEmail == existing().senderEmail
+        && incoming().collaborationType == existing().collaborationType
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'updatedAt'
+        ])
+        && (
+          incoming().status == existing().status ||
+          (existing().status == 'new' && incoming().status in ['read', 'replied']) ||
+          (existing().status == 'read' && incoming().status == 'replied')
+        );
+
+      allow delete: if isValidId(messageId) && (
+        isAdmin() || (isVerifiedUser() && existing().senderUid == request.auth.uid)
+      );
+    }
+
+    // Confidential admin-only notes for contact inquiries (strictly inaccessible to senders and visitors)
+    match /contact_message_notes/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(messageId)
+        && isValidContactAdminNote(incoming())
+        && incoming().messageId == messageId
+        && exists(/databases/$(database)/documents/contact_messages/$(messageId))
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(messageId)
+        && isValidContactAdminNote(incoming())
+        && incoming().messageId == existing().messageId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'adminReplyNote',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // Public portfolio profile text/link overrides editable only by admin
+    match /portfolio_config/{docId} {
+      allow get: if isValidId(docId) && docId == 'public_profile';
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && docId == 'public_profile'
+        && isValidPortfolioConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && docId == 'public_profile'
+        && isValidPortfolioConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroHeadline',
+          'heroIntro',
+          'aboutIntro',
+          'linkedinUrl',
+          'nextAuraLiveDemoUrl',
+          'nextAuraGithubUrl',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(docId) && docId == 'public_profile';
+    }
+  }
+}
