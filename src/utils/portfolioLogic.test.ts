@@ -56,23 +56,33 @@ test('getSmartRecommendations excludes the active project and returns relevant n
   assert.ok(recs.every((r) => r.id !== nextAura.id));
 });
 
-test('validateContactForm catches empty and invalid fields and accepts valid input', () => {
+test('validateContactForm catches empty and invalid fields across 8-field form and accepts valid input', () => {
   const emptyErrors = validateContactForm({
     name: '',
     email: 'invalid-email',
+    company: '',
+    designation: '',
+    linkedinUrl: 'not-a-url',
     collaborationType: '',
+    subject: 'Hi',
     message: 'hi',
   });
   assert.equal(hasValidationErrors(emptyErrors), true);
   assert.ok(emptyErrors.name);
   assert.ok(emptyErrors.email);
+  assert.ok(emptyErrors.linkedinUrl);
   assert.ok(emptyErrors.collaborationType);
+  assert.ok(emptyErrors.subject);
   assert.ok(emptyErrors.message);
 
   const validErrors = validateContactForm({
     name: 'Aarav Mehta',
     email: 'aarav@example.com',
-    collaborationType: 'General Inquiry',
+    company: 'TechCorp',
+    designation: 'Engineering Lead',
+    linkedinUrl: 'https://www.linkedin.com/in/aarav-mehta/',
+    collaborationType: 'Job Opportunity',
+    subject: 'AI Software Engineer Opening',
     message: 'We would love to invite Krishna for a software developer interview.',
   });
   assert.equal(hasValidationErrors(validErrors), false);
@@ -100,6 +110,9 @@ test('buildPortfolioContextPrompt includes factual AI/dev details and strict gro
   assert.ok(prompt.includes("25 September' 2005"));
   assert.equal(DEFAULT_PROFILE.linkedinUrl, 'https://www.linkedin.com/in/krishnaladva09');
   assert.ok(prompt.includes('https://www.linkedin.com/in/krishnaladva09'));
+  assert.ok(prompt.includes('What makes Krishna different'));
+  assert.ok(prompt.includes('Python'));
+  assert.ok(prompt.includes('PortfolioAI'));
 });
 
 test('NextAura case study includes all 16 real local views ordered 01 through 16', () => {

@@ -97,19 +97,35 @@ export function getSmartRecommendations(
   return scored.slice(0, limit).map((item) => item.candidate);
 }
 
+function isValidOptionalUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (trimmed.length > FIRESTORE_BOUNDS.urlMax) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function validateContactForm(values: ContactFormValues): ContactFormErrors {
   const errors: ContactFormErrors = {};
   const name = values.name.trim();
   const email = values.email.trim();
+  const company = (values.company ?? '').trim();
+  const designation = (values.designation ?? '').trim();
+  const linkedinUrl = (values.linkedinUrl ?? '').trim();
   const collaborationType = values.collaborationType.trim();
+  const subject = (values.subject ?? '').trim();
   const message = values.message.trim();
 
   if (!name) {
-    errors.name = 'Please enter your name.';
+    errors.name = 'Please enter your full name.';
   } else if (name.length < FIRESTORE_BOUNDS.senderNameMin) {
-    errors.name = `Name must be at least ${FIRESTORE_BOUNDS.senderNameMin} characters.`;
+    errors.name = `Full name must be at least ${FIRESTORE_BOUNDS.senderNameMin} characters.`;
   } else if (name.length > FIRESTORE_BOUNDS.senderNameMax) {
-    errors.name = `Name must be at most ${FIRESTORE_BOUNDS.senderNameMax} characters.`;
+    errors.name = `Full name must be at most ${FIRESTORE_BOUNDS.senderNameMax} characters.`;
   }
 
   if (!email) {
@@ -122,12 +138,32 @@ export function validateContactForm(values: ContactFormValues): ContactFormError
     errors.email = 'Please enter a valid email address.';
   }
 
+  if (company.length > FIRESTORE_BOUNDS.companyMax) {
+    errors.company = `Company must be at most ${FIRESTORE_BOUNDS.companyMax} characters.`;
+  }
+
+  if (designation.length > FIRESTORE_BOUNDS.designationMax) {
+    errors.designation = `Designation must be at most ${FIRESTORE_BOUNDS.designationMax} characters.`;
+  }
+
+  if (linkedinUrl && !isValidOptionalUrl(linkedinUrl)) {
+    errors.linkedinUrl = 'Please enter a valid LinkedIn URL starting with https:// or http://.';
+  }
+
   if (!collaborationType) {
-    errors.collaborationType = 'Please choose a collaboration topic.';
+    errors.collaborationType = 'Please select the purpose of contact.';
+  }
+
+  if (!subject) {
+    errors.subject = 'Please enter a subject for your enquiry.';
+  } else if (subject.length < FIRESTORE_BOUNDS.subjectMin) {
+    errors.subject = `Subject must be at least ${FIRESTORE_BOUNDS.subjectMin} characters.`;
+  } else if (subject.length > FIRESTORE_BOUNDS.subjectMax) {
+    errors.subject = `Subject must be at most ${FIRESTORE_BOUNDS.subjectMax} characters.`;
   }
 
   if (!message) {
-    errors.message = 'Please share a brief message.';
+    errors.message = 'Please share your message.';
   } else if (message.length < FIRESTORE_BOUNDS.messageMin) {
     errors.message = `Message should be at least ${FIRESTORE_BOUNDS.messageMin} characters.`;
   } else if (message.length > FIRESTORE_BOUNDS.messageMax) {
@@ -160,11 +196,12 @@ STRICT FACTUALITY RULES:
 2. NEVER invent past employers, internships, client names, certifications, awards, or numerical metrics (no fabricated ROAS, CTR, user counts, or revenue figures).
 3. Clearly reflect her current career direction: ${profile.name} is a BCA graduate (Class of 2026) focused on Artificial Intelligence, software development, and cloud technologies, working toward becoming an AI Software Engineer.
 4. Distinguish clearly between:
-   - Active ongoing builds explicitly marked "In Development" (ClinicQueue and LifeGrid)
-   - Completed GitHub/Academic builds (PortfolioAI, NextAura MERN e-commerce platform, Pier-25, ShopLedger, OrbitFlow)
-   - Previous experience in digital marketing and social media marketing (valuable foundation in creativity, communication, and user behaviour)
-   - Skills she is currently learning (AI Agents, Machine Learning Fundamentals, Google Cloud Platform) vs skills with practical or foundational experience.
-5. If asked about something not in her portfolio, honestly state that it is not listed yet and highlight her relevant documented projects or active learning areas.
+   - Active ongoing builds explicitly marked "In Development": ClinicQueue (healthcare queue management app) and LifeGrid (smart calendar & productivity app)
+   - Completed GitHub/Academic builds: PortfolioAI (Gemini AI + Firebase Auth/Firestore full-stack platform), NextAura (MERN e-commerce academic flagship), Pier-25 (Node.js restaurant app with 13-scenario payment test suite), ShopLedger, OrbitFlow
+   - Previous experience in digital marketing and social media marketing (valuable foundation in user empathy, creativity, visual systems, and clear product communication)
+   - Skills she is actively learning right now: Python (core syntax, scripting, data structures), Machine Learning Fundamentals, AI Agents, and Google Cloud Platform (extending her Firebase/Firestore hands-on builds)
+5. What makes Krishna different: she blends a BCA technical & full-stack software foundation with practical AI/cloud builds AND prior digital marketing intuition—helping her engineer applications that are both technically structured and genuinely understandable for real end users.
+6. If asked about something not in her portfolio, honestly state that it is not listed yet and highlight her relevant documented projects or active learning areas.
 
 PROFILE DATA:
 - Name: ${profile.name}

@@ -1,4 +1,4 @@
-import { ArrowUpRight, Bookmark, Briefcase, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Bookmark, Briefcase, Eye, Sparkles } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import { PREVIOUS_EXPERIENCE } from '../data/portfolioData';
 import type { PortfolioProject } from '../types/portfolio';
@@ -8,6 +8,7 @@ interface CreativeExperienceSectionProps {
   savedPinIds: string[];
   onToggleSavePin: (pinId: string) => void;
   onSelectProject: (project: PortfolioProject) => void;
+  onQuickPreview?: (project: PortfolioProject) => void;
 }
 
 export default function CreativeExperienceSection({
@@ -15,6 +16,7 @@ export default function CreativeExperienceSection({
   savedPinIds,
   onToggleSavePin,
   onSelectProject,
+  onQuickPreview,
 }: CreativeExperienceSectionProps) {
   const creativeProjects = allProjects.filter(
     (project) => project.sectionGroup === 'creative-marketing',
@@ -187,16 +189,35 @@ export default function CreativeExperienceSection({
                           </p>
                         </div>
 
-                        <div className="mt-3 flex items-center justify-between border-t border-[#29212b]/15 pt-2.5 text-xs text-[#524656]">
-                          <span className="truncate">{project.toolsUsed.slice(0, 2).join(' · ')}</span>
-                          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#29212b] group-hover:text-[#7e2853]">
-                            <span>Case</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
+                        <div className="mt-2.5 text-[11px] font-mono text-[#524656] truncate">
+                          {project.toolsUsed.slice(0, 2).join(' · ')}
                         </div>
                       </div>
                     </button>
-                  </motion.article>
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#29212b]/15 px-1.5 pt-2.5 text-xs">
+                        {onQuickPreview ? (
+                          <button
+                            type="button"
+                            onClick={() => onQuickPreview(project)}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#29212b] bg-[#fff19e] px-2.5 py-1 text-[11px] font-semibold text-[#29212b] shadow-[2px_2px_0_#29212b] transition-colors hover:bg-[#f6b7cb]"
+                          >
+                            <Eye className="h-3 w-3" aria-hidden="true" />
+                            <span>Quick Preview</span>
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onSelectProject(project)}
+                          className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#29212b] transition-colors hover:text-[#7e2853]"
+                        >
+                          <span>Full Case</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </motion.article>
                 );
               })}
             </div>

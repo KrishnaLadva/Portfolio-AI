@@ -12,8 +12,25 @@ import {
   parseGeminiJsonPayload,
   withGeminiRetry,
 } from './server/geminiHelpers.ts';
+import { fetchGitHubActivityData } from './server/githubHelpers.ts';
+import type { GitHubActivityPayload } from './src/types/github.ts';
 import { BLOG_ARTICLES } from './src/data/blogData.ts';
 import type { BlogCommentStatus } from './src/types/blog.ts';
+import { FieldValue } from 'firebase-admin/firestore';
+import {
+  EXACT_VISITOR_CONFIRMATION_MESSAGE,
+  createContactGuardStore,
+  generateDeterministicDocId,
+  generateEnquiryReferenceId,
+  sendOwnerEnquiryNotification,
+  validateContactSubmission,
+  type VerifiedSenderContext,
+} from './server/contactHelpers.ts';
+import {
+  getServerFirestore,
+  isFirebaseIamOrCredentialError,
+  verifyOptionalBearerToken,
+} from './server/firebaseAdmin.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,8 +38,13 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const commentsStore = createBlogCommentsStore();
+const contactGuard = createContactGuardStore();
 const ALLOWED_BLOG_SLUGS = new Set(BLOG_ARTICLES.map((a) => a.slug));
+const GITHUB_USERNAME = 'KrishnaLadva';
+const GITHUB_CACHE_TTL_MS = 10 * 60 * 1000;
+let githubActivityCache: { expiresAt: number; payload: GitHubActivityPayload } | null = null;
 
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
 function getClientIp(req: express.Request): string {
@@ -197,27 +219,254 @@ app.post('/api/ai/discover', async (req, res) => {
   }
 });
 
-app.post('/api/contact', (req, res) => {
-  const { name, email, collaborationType, message } = req.body ?? {};
-  if (
-    typeof name !== 'string' ||
-    name.trim().length < 2 ||
-    typeof email !== 'string' ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-    typeof collaborationType !== 'string' ||
-    !collaborationType.trim() ||
-    typeof message !== 'string' ||
-    message.trim().length < 10
-  ) {
-    res.status(400).json({ error: 'Please complete all required fields with valid information.' });
+app.post('/api/contact', async (req, res) => {
+  const rate = contactGuard.checkRateLimit(getClientIp(req));
+  if (!rate.allowed) {
+    res.status(429).json({
+      error: `Too many enquiries sent recently. Please wait ${rate.retryAfterSeconds}s before trying again.`,
+      retryAfterSeconds: rate.retryAfterSeconds,
+    });
     return;
   }
 
+  const validation = validateContactSubmission(req.body);
+  if (!validation.ok || !validation.data) {
+    res.status(validation.status).json({
+      error: validation.error || 'Please complete all required fields with valid information.',
+      fieldErrors: validation.fieldErrors ?? {},
+    });
+    return;
+  }
+
+  const authCheck = await verifyOptionalBearerToken(req.headers.authorization);
+  if (authCheck.provided && !authCheck.valid) {
+    res.status(401).json({
+      error:
+        'Your sign-in session could not be verified or has expired. Please refresh, sign out to send as a guest, or sign in again.',
+    });
+    return;
+  }
+
+  const sender: VerifiedSenderContext =
+    authCheck.valid && authCheck.decoded?.email_verified
+      ? {
+          isVerifiedSender: true,
+          identityType: 'google_verified',
+          senderUid: authCheck.decoded.uid,
+          verifiedAccountEmail: authCheck.decoded.email ?? '',
+        }
+      : {
+          isVerifiedSender: false,
+          identityType: 'guest_unverified',
+          senderUid: '',
+          verifiedAccountEmail: '',
+        };
+
+  const dup = contactGuard.checkDuplicate(validation.data);
+  if (dup.duplicate) {
+    res.status(409).json({
+      error: `A very similar enquiry was already received moments ago (Reference: ${dup.existingReferenceId}).`,
+      referenceId: dup.existingReferenceId,
+    });
+    return;
+  }
+
+  const referenceId = generateEnquiryReferenceId();
+  const docId = generateDeterministicDocId(referenceId);
+  const submittedAtIso = new Date().toISOString();
+  const input = validation.data;
+
+  const adminDb = getServerFirestore();
+  if (!adminDb) {
+    if (sender.isVerifiedSender) {
+      res.status(200).json({
+        ok: false,
+        saved: false,
+        needsVerifiedClientWrite: true,
+        docId,
+        referenceId,
+        identityType: sender.identityType,
+        isVerifiedSender: true,
+        verifiedAccountEmail: sender.verifiedAccountEmail,
+      });
+      return;
+    }
+
+    res.status(503).json({
+      ok: false,
+      saved: false,
+      code: 'backend-firestore-unavailable',
+      error:
+        'Guest enquiry storage is awaiting backend database access in this environment. Please sign in with Google below or email krishnaladva25@gmail.com directly.',
+    });
+    return;
+  }
+
+  const docRef = adminDb.collection('contact_messages').doc(docId);
+  try {
+    await docRef.set({
+      senderUid: sender.senderUid,
+      senderName: input.fullName,
+      senderEmail: input.email,
+      collaborationType: input.purpose,
+      purpose: input.purpose,
+      subject: input.subject,
+      company: input.company,
+      designation: input.designation,
+      linkedinUrl: input.linkedinUrl,
+      referenceId,
+      identityType: sender.identityType,
+      isVerifiedSender: sender.isVerifiedSender,
+      verifiedAccountEmail: sender.verifiedAccountEmail,
+      isImportant: false,
+      submissionSource: 'backend_api',
+      emailNotificationStatus: 'pending',
+      message: input.message,
+      status: 'new',
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  } catch (error) {
+    if (isFirebaseIamOrCredentialError(error)) {
+      if (sender.isVerifiedSender) {
+        res.status(200).json({
+          ok: false,
+          saved: false,
+          needsVerifiedClientWrite: true,
+          docId,
+          referenceId,
+          identityType: sender.identityType,
+          isVerifiedSender: true,
+          verifiedAccountEmail: sender.verifiedAccountEmail,
+        });
+        return;
+      }
+
+      res.status(503).json({
+        ok: false,
+        saved: false,
+        code: 'backend-firestore-unavailable',
+        error:
+          'Guest enquiry storage is awaiting backend database permissions in this environment. Please sign in with Google below or email krishnaladva25@gmail.com directly.',
+      });
+      return;
+    }
+
+    console.error('Failed to store contact message in Firestore:', error);
+    res.status(500).json({
+      ok: false,
+      saved: false,
+      error: 'Unable to save your enquiry right now. Please try again or email krishnaladva25@gmail.com directly.',
+    });
+    return;
+  }
+
+  contactGuard.recordSubmission(input, referenceId);
+
+  const emailRes = await sendOwnerEnquiryNotification({
+    referenceId,
+    input,
+    sender,
+    submittedAtIso,
+    sentKeyCache: contactGuard.sentEmailCache,
+  });
+
+  await docRef
+    .update({
+      emailNotificationStatus: emailRes.status,
+      ...(emailRes.messageId ? { emailNotificationId: emailRes.messageId } : {}),
+      ...(emailRes.error ? { emailNotificationError: emailRes.error.slice(0, 290) } : {}),
+    })
+    .catch(() => undefined);
+
+  res.status(201).json({
+    ok: true,
+    saved: true,
+    id: docId,
+    referenceId,
+    confirmationMessage: EXACT_VISITOR_CONFIRMATION_MESSAGE,
+    identityType: sender.identityType,
+    isVerifiedSender: sender.isVerifiedSender,
+    verifiedAccountEmail: sender.verifiedAccountEmail,
+    receivedAt: submittedAtIso,
+    emailNotification: {
+      status: emailRes.status,
+      messageId: emailRes.messageId,
+      error: emailRes.error,
+    },
+  });
+});
+
+app.post('/api/contact/notify', async (req, res) => {
+  const authCheck = await verifyOptionalBearerToken(req.headers.authorization);
+  if (!authCheck.provided || !authCheck.valid || !authCheck.decoded?.email_verified) {
+    res.status(401).json({ error: 'Verified sign-in session is required.' });
+    return;
+  }
+
+  const validation = validateContactSubmission(req.body);
+  if (!validation.ok || !validation.data) {
+    res.status(validation.status).json({
+      error: validation.error || 'Invalid enquiry payload.',
+      fieldErrors: validation.fieldErrors ?? {},
+    });
+    return;
+  }
+
+  const rawRef = typeof req.body?.referenceId === 'string' ? req.body.referenceId.trim() : '';
+  const referenceId = /^ENQ-[A-Z0-9-]{4,32}$/.test(rawRef)
+    ? rawRef
+    : generateEnquiryReferenceId();
+
+  contactGuard.recordSubmission(validation.data, referenceId);
+
+  const sender: VerifiedSenderContext = {
+    isVerifiedSender: true,
+    identityType: 'google_verified',
+    senderUid: authCheck.decoded.uid,
+    verifiedAccountEmail: authCheck.decoded.email ?? '',
+  };
+
+  const emailRes = await sendOwnerEnquiryNotification({
+    referenceId,
+    input: validation.data,
+    sender,
+    submittedAtIso: new Date().toISOString(),
+    sentKeyCache: contactGuard.sentEmailCache,
+  });
+
   res.json({
     ok: true,
-    referenceId: `KL-${Date.now().toString(36).toUpperCase()}`,
-    receivedAt: new Date().toISOString(),
+    referenceId,
+    emailNotification: {
+      status: emailRes.status,
+      messageId: emailRes.messageId,
+      error: emailRes.error,
+    },
   });
+});
+
+app.get('/api/github/activity', async (req, res) => {
+  const forceRefresh = req.query.refresh === '1';
+  const now = Date.now();
+  if (!forceRefresh && githubActivityCache && githubActivityCache.expiresAt > now) {
+    res.json(githubActivityCache.payload);
+    return;
+  }
+
+  const payload = await fetchGitHubActivityData({
+    username: GITHUB_USERNAME,
+    token: process.env.GITHUB_TOKEN,
+  });
+
+  if (payload.status !== 'unavailable') {
+    githubActivityCache = {
+      expiresAt: now + GITHUB_CACHE_TTL_MS,
+      payload,
+    };
+  }
+
+  res.json(payload);
 });
 
 app.get('/api/blog/challenge', (_req, res) => {
@@ -425,27 +674,77 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
   const distPath = path.resolve(__dirname, 'dist');
   const indexHtmlPath = path.join(distPath, 'index.html');
+  let pendingBuildPromise: Promise<boolean> | null = null;
+
+  async function ensureDistBuilt(): Promise<boolean> {
+    if (fs.existsSync(indexHtmlPath)) {
+      return true;
+    }
+    if (!pendingBuildPromise) {
+      pendingBuildPromise = (async () => {
+        try {
+          const { build } = await import('vite');
+          await build();
+          return fs.existsSync(indexHtmlPath);
+        } catch (buildError) {
+          console.warn('Production auto-build failed:', buildError);
+          return false;
+        } finally {
+          pendingBuildPromise = null;
+        }
+      })();
+    }
+    return pendingBuildPromise;
+  }
 
   let useViteMiddleware = !isProd;
 
   if (isProd && !fs.existsSync(indexHtmlPath)) {
-    try {
-      const { build } = await import('vite');
-      await build();
-    } catch (buildError) {
-      console.warn('Production auto-build failed, falling back to Vite middleware:', buildError);
+    const built = await ensureDistBuilt();
+    if (!built) {
+      console.warn('dist/index.html unavailable after build attempt; falling back to Vite middleware.');
       useViteMiddleware = true;
     }
   }
 
-  if (!useViteMiddleware && fs.existsSync(indexHtmlPath)) {
+  if (!useViteMiddleware) {
     app.use(express.static(distPath));
-    app.get('*', (req, res, next) => {
+    app.get('*', async (req, res, next) => {
       if (req.path.startsWith('/api/')) {
         next();
         return;
       }
-      res.sendFile(indexHtmlPath);
+
+      if (!fs.existsSync(indexHtmlPath)) {
+        await ensureDistBuilt();
+      }
+
+      if (!fs.existsSync(indexHtmlPath)) {
+        res.status(503).type('text/plain').send('Application is preparing. Please refresh shortly.');
+        return;
+      }
+
+      res.sendFile(indexHtmlPath, async (err) => {
+        if (!err || res.headersSent) {
+          return;
+        }
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+          const rebuilt = await ensureDistBuilt();
+          if (rebuilt && !res.headersSent) {
+            res.sendFile(indexHtmlPath, (retryErr) => {
+              if (retryErr && !res.headersSent) {
+                next(retryErr);
+              }
+            });
+            return;
+          }
+          if (!res.headersSent) {
+            res.status(503).type('text/plain').send('Application is rebuilding. Please refresh shortly.');
+          }
+          return;
+        }
+        next(err);
+      });
     });
   } else {
     const { createServer: createViteServer } = await import('vite');

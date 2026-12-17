@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import bundledConfig from '../../firebase-applet-config.json' with { type: 'json' };
+import { resolveServerFirebaseTarget } from '../../server/firebaseAdmin.ts';
 import {
   auth,
   db,
@@ -59,6 +61,15 @@ test('resolveFirebaseConfigurationFromEnv normalizes "Default" DB ID and rejects
   assert.equal(normalizedDefault.diagnostics.configWarnings.length, 1);
   assert.match(normalizedDefault.diagnostics.configWarnings[0], /normalized to "\(default\)"/);
 
+  // Stray VITE_FIREBASE_DATABASE_ID without project env vars must never override bundledConfig.firestoreDatabaseId
+  const strayDatabaseId = resolveFirebaseConfigurationFromEnv({
+    VITE_FIREBASE_DATABASE_ID: 'Default',
+  });
+  assert.equal(strayDatabaseId.diagnostics.configSource, 'applet-config-fallback');
+  assert.equal(strayDatabaseId.diagnostics.isValid, true);
+  assert.equal(strayDatabaseId.config.projectId, bundledConfig.projectId);
+  assert.equal(strayDatabaseId.config.firestoreDatabaseId, bundledConfig.firestoreDatabaseId);
+
   // Partial env vars must never fall back to balmy-figure-h40px
   const partialEnv = resolveFirebaseConfigurationFromEnv({
     VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
@@ -80,6 +91,21 @@ test('resolveFirebaseConfigurationFromEnv normalizes "Default" DB ID and rejects
   });
   assert.equal(mismatchedProject.diagnostics.isValid, false);
   assert.ok(mismatchedProject.diagnostics.configErrors.some((e) => e.includes('does not match projectId')));
+});
+
+test('resolveServerFirebaseTarget keeps bundled database paired with bundled projectId unless env projectId is provided', () => {
+  const fallbackTarget = resolveServerFirebaseTarget({
+    VITE_FIREBASE_DATABASE_ID: 'Default',
+  });
+  assert.equal(fallbackTarget.projectId, bundledConfig.projectId);
+  assert.equal(fallbackTarget.databaseId, bundledConfig.firestoreDatabaseId);
+
+  const customTarget = resolveServerFirebaseTarget({
+    FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
+    FIREBASE_DATABASE_ID: 'Default',
+  });
+  assert.equal(customTarget.projectId, 'portfolioai-e12a6');
+  assert.equal(customTarget.databaseId, '(default)');
 });
 
 test('testConnection reaches Cloud Firestore without offline or config failure', async () => {

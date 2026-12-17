@@ -11,6 +11,7 @@ import {
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type { PortfolioProject, ProfileData } from '../types/portfolio';
 import { wrapSlideIndex } from '../utils/portfolioLogic';
+import { SocialInlineLinks } from './SocialBrandIcons';
 
 interface CanvaCarouselSectionProps {
   profile: ProfileData;
@@ -603,26 +604,11 @@ export default function CanvaCarouselSection({
                             <div className="mt-4 border-t border-[#29212b]/15 pt-3 text-xs text-[#524656]">
                               <p className="font-semibold text-[#29212b]">{profile.email}</p>
                               <p className="tabular-nums">{profile.phone} · {profile.location}</p>
-                              <div className="mt-1 flex flex-wrap gap-3">
-                                <a
-                                  href="https://github.com/KrishnaLadva"
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="font-semibold text-[#29212b] hover:underline"
-                                >
-                                  github.com/KrishnaLadva
-                                </a>
-                                {profile.linkedinUrl.trim() && (
-                                  <a
-                                    href={profile.linkedinUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="font-semibold text-[#7e2853] hover:underline"
-                                  >
-                                    {profile.linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}
-                                  </a>
-                                )}
-                              </div>
+                              <SocialInlineLinks
+                                variant="footer"
+                                linkedinUrlOverride={profile.linkedinUrl}
+                                className="mt-2.5"
+                              />
                             </div>
                           </div>
                         </div>

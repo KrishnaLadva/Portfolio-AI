@@ -25,7 +25,10 @@ import AboutSection from './components/AboutSection';
 import SkillsSection from './components/SkillsSection';
 import CreativeExperienceSection from './components/CreativeExperienceSection';
 import LearningJourneySection from './components/LearningJourneySection';
+import RecentlyLearnedSection from './components/RecentlyLearnedSection';
+import GitHubActivitySection from './components/GitHubActivitySection';
 import AICreativeLab from './components/AICreativeLab';
+import ProjectQuickPreviewModal from './components/ProjectQuickPreviewModal';
 import BlogSection from './components/BlogSection';
 import BlogArticleView from './components/BlogArticleView';
 import ResumeSection from './components/ResumeSection';
@@ -101,6 +104,7 @@ export default function App() {
     null,
   );
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
+  const [quickPreviewProject, setQuickPreviewProject] = useState<PortfolioProject | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   const [currentHash, setCurrentHash] = useState<string>(() => window.location.hash || '');
@@ -339,6 +343,8 @@ export default function App() {
         brandName={effectiveProfile.name}
         isArticleView={activeRoute.view === 'article'}
         isAuthenticated={Boolean(user)}
+        isAdmin={isAdmin}
+        unreadInboxCount={newInboxCount}
         activeHash={currentHash}
         onNavigateSection={handleNavigateSection}
       />
@@ -399,6 +405,7 @@ export default function App() {
               onToggleSavePin={handleToggleSavePin}
               onOpenSavedBoard={() => setSavedBoardOpen(true)}
               onSelectProject={(project) => setSelectedProject(project)}
+              onQuickPreview={(project) => setQuickPreviewProject(project)}
             />
 
             <MoodboardStrip
@@ -429,9 +436,14 @@ export default function App() {
               savedPinIds={savedPinIds}
               onToggleSavePin={handleToggleSavePin}
               onSelectProject={(project) => setSelectedProject(project)}
+              onQuickPreview={(project) => setQuickPreviewProject(project)}
             />
 
             <LearningJourneySection />
+
+            <RecentlyLearnedSection />
+
+            <GitHubActivitySection />
 
             <AICreativeLab
               profile={effectiveProfile}
@@ -513,6 +525,13 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <ProjectQuickPreviewModal
+        project={quickPreviewProject}
+        profile={effectiveProfile}
+        onClose={() => setQuickPreviewProject(null)}
+        onOpenFullCase={(project) => setSelectedProject(project)}
+      />
 
       <ProjectDetailModal
         project={selectedProject}

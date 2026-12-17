@@ -138,7 +138,11 @@ test('blueprint bounds and enums match firestore.rules and TypeScript constants 
   assert.equal(cfgProps.aboutIntro.maxLength, FIRESTORE_BOUNDS.aboutIntroMax);
 
   assert.deepEqual(msgProps.collaborationType.enum, [...COLLABORATION_TOPICS]);
+  assert.deepEqual(msgProps.purpose.enum, [...COLLABORATION_TOPICS]);
   assert.deepEqual(msgProps.status.enum, [...CONTACT_MESSAGE_STATUSES]);
+  assert.equal(msgProps.subject.maxLength, FIRESTORE_BOUNDS.subjectMax);
+  assert.equal(msgProps.company.maxLength, FIRESTORE_BOUNDS.companyMax);
+  assert.equal(msgProps.designation.maxLength, FIRESTORE_BOUNDS.designationMax);
 
   for (const topic of COLLABORATION_TOPICS) {
     assert.ok(rulesSource.includes(`'${topic}'`), `Rules missing topic: ${topic}`);
@@ -264,11 +268,31 @@ test('Contact message, separate admin note, and PortfolioConfig helpers behave p
     senderName: '  Priya Sharma  ',
     senderEmail: '  priya@company.com  ',
     collaborationType: 'Unrecognized Hacked Topic',
-    message: '  Interested in collaborating on summer campaign ideas.  ',
+    purpose: 'AI/ML Project',
+    subject: '  LLM Chatbot Prototype  ',
+    company: '  Acme Labs  ',
+    designation: '  Engineering Lead  ',
+    linkedinUrl: 'https://linkedin.com/in/priya',
+    message: '  Interested in collaborating on an AI engineering prototype.  ',
   });
   assert.equal(payload.status, 'new');
-  assert.equal(payload.collaborationType, 'General Inquiry');
+  assert.equal(payload.collaborationType, 'AI/ML Project');
+  assert.equal(payload.purpose, 'AI/ML Project');
+  assert.equal(payload.subject, 'LLM Chatbot Prototype');
+  assert.equal(payload.company, 'Acme Labs');
+  assert.equal(payload.designation, 'Engineering Lead');
+  assert.equal(payload.identityType, 'google_verified');
+  assert.equal(payload.isVerifiedSender, true);
   assert.equal('adminReplyNote' in payload, false);
+
+  const fallbackPayload = buildContactMessageCreatePayload({
+    senderUid: 'sender-uid-100',
+    senderName: 'Alex',
+    senderEmail: 'alex@company.com',
+    collaborationType: 'Unrecognized Hacked Topic',
+    message: 'Interested in collaborating on an upcoming build.',
+  });
+  assert.equal(fallbackPayload.collaborationType, 'General Enquiry');
 
   const notePayload = buildContactMessageAdminNotePayload({
     messageId: 'msg-1',
@@ -284,7 +308,11 @@ test('Contact message, separate admin note, and PortfolioConfig helpers behave p
   assert.equal('phone' in cfg, false);
 
   assert.equal(isAllowedContactTransition('new', 'read'), true);
+  assert.equal(isAllowedContactTransition('new', 'archived'), true);
+  assert.equal(isAllowedContactTransition('replied', 'archived'), true);
   assert.equal(isAllowedContactTransition('replied', 'new'), false);
+  assert.equal(isAllowedContactTransition('archived', 'new'), false);
+  assert.equal(isAllowedContactTransition('archived', 'read'), true);
   assert.deepEqual(sanitizeSavedPinIds(['a', 'a', '  ', 'b']), ['a', 'b']);
   assert.deepEqual(sanitizeProjectTags(['SEO', 'seo', '  ', 'React']), ['SEO', 'React']);
   assert.equal(sanitizeBoardNote('abc').length, 3);
@@ -293,19 +321,18 @@ test('Contact message, separate admin note, and PortfolioConfig helpers behave p
 
   const href = buildAdminMailtoReplyHref(
     {
-      id: 'msg-1',
-      senderUid: 'u1',
       senderName: 'Priya',
       senderEmail: 'priya@example.com',
-      collaborationType: 'SEO & Website Support',
-      message: 'Let us discuss an internship opportunity.',
-      status: 'new',
-      createdAtMs: null,
-      updatedAtMs: null,
+      purpose: 'AI/ML Project',
+      collaborationType: 'AI/ML Project',
+      subject: 'AI Engineering Role',
+      referenceId: 'ENQ-20261217-XYZ123',
+      message: 'Let us discuss an AI engineering opportunity.',
     },
     'Krishna Ladva',
     'Thanks Priya, happy to connect this week!',
   );
   assert.ok(href.startsWith('mailto:priya@example.com?subject='));
   assert.ok(href.includes(encodeURIComponent('Thanks Priya, happy to connect this week!')));
+  assert.ok(href.includes(encodeURIComponent('ENQ-20261217-XYZ123')));
 });

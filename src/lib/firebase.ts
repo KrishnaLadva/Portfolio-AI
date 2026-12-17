@@ -163,12 +163,16 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
     Boolean(messagingSenderIdRes.value) ||
     Boolean(appIdRes.value);
 
+  // Never mix partial VITE_FIREBASE_* values with firebase-applet-config.json (balmy-figure-h40px).
   const dbNormalization = normalizeFirestoreDatabaseId(databaseIdRes.value);
-  if (dbNormalization.warning) {
+  if (hasAnyEnvConfig && dbNormalization.warning) {
     configWarnings.push(dbNormalization.warning);
+  } else if (!hasAnyEnvConfig && databaseIdRes.value) {
+    configWarnings.push(
+      `Ignoring ${databaseIdRes.matchedKey ?? 'VITE_FIREBASE_DATABASE_ID'} ("${databaseIdRes.value}") because VITE_FIREBASE_PROJECT_ID / API key env vars are unset; using bundled firebase-applet-config.json database.`,
+    );
   }
 
-  // Never mix partial VITE_FIREBASE_* values with firebase-applet-config.json (balmy-figure-h40px).
   const config = hasAnyEnvConfig
     ? {
         apiKey: apiKeyRes.value,
@@ -186,8 +190,7 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
         storageBucket: bundledConfig.storageBucket || '',
         messagingSenderId: bundledConfig.messagingSenderId || '',
         appId: bundledConfig.appId || '',
-        firestoreDatabaseId:
-          databaseIdRes.value ? dbNormalization.value : bundledConfig.firestoreDatabaseId || '(default)',
+        firestoreDatabaseId: bundledConfig.firestoreDatabaseId || '(default)',
       };
 
   if (!config.apiKey) configErrors.push('Missing Firebase apiKey (VITE_FIREBASE_API_KEY).');
@@ -362,6 +365,53 @@ export function handleFirestoreError(
   throw new Error(serialized);
 }
 
+async function probeFirestoreRestFailure(params: {
+  projectId: string;
+  databaseId: string;
+  apiKey: string;
+}): Promise<{ kind: 'service-denied' | 'database-not-found' | 'unknown'; detail: string }> {
+  const { projectId, databaseId, apiKey } = params;
+  if (typeof fetch !== 'function' || !projectId || !databaseId || !apiKey) {
+    return { kind: 'unknown', detail: '' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/test/connection`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
+      signal: controller.signal,
+    });
+    const text = await res.text().catch(() => '');
+    const lower = text.toLowerCase();
+
+    if (res.status === 404 || lower.includes('not_found') || lower.includes('does not exist')) {
+      return {
+        kind: 'database-not-found',
+        detail: `Firestore database "${databaseId}" was not found on project "${projectId}".`,
+      };
+    }
+
+    if (
+      res.status === 403 &&
+      (lower.includes('access_denied') || lower.includes('permission denied on the service'))
+    ) {
+      return {
+        kind: 'service-denied',
+        detail: `Cloud Firestore API (firestore.googleapis.com) returned ACCESS_DENIED for project "${projectId}" (database "${databaseId}"). Enable Cloud Firestore in Firebase Console or check VITE_FIREBASE_* environment variables.`,
+      };
+    }
+
+    return { kind: 'unknown', detail: '' };
+  } catch {
+    return { kind: 'unknown', detail: '' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function testConnection(): Promise<FirebaseConnectionReport> {
   const startedAt = Date.now();
   const checkedAt = new Date().toISOString();
@@ -409,13 +459,20 @@ export async function testConnection(): Promise<FirebaseConnectionReport> {
     }
 
     if (message.includes('the client is offline') || code === 'unavailable') {
-      console.error('Please check your Firebase configuration.', message);
+      const probe = await probeFirestoreRestFailure({
+        projectId: resolvedFirebaseConfig.projectId,
+        databaseId: resolvedFirebaseConfig.firestoreDatabaseId,
+        apiKey: resolvedFirebaseConfig.apiKey,
+      });
+      const detail =
+        probe.detail ||
+        `Client could not reach Cloud Firestore server for project "${resolvedFirebaseConfig.projectId}" (database "${resolvedFirebaseConfig.firestoreDatabaseId}").`;
+      console.error('Please check your Firebase configuration.', `${message} (${detail})`);
       return {
         ok: false,
-        reachable: false,
-        status: 'offline-or-misconfigured',
-        message:
-          'Client could not reach Cloud Firestore server (check that Cloud Firestore is created in Firebase Console and VITE_FIREBASE_DATABASE_ID is "(default)" or a valid database ID).',
+        reachable: probe.kind === 'database-not-found',
+        status: probe.kind === 'database-not-found' ? 'database-not-found' : 'offline-or-misconfigured',
+        message: detail,
         checkedAt,
         latencyMs: Date.now() - startedAt,
         diagnostics: firebaseConfigDiagnostics,

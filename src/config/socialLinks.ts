@@ -3,6 +3,7 @@ export type SocialPlatformId = 'instagram' | 'linkedin' | 'github';
 export interface SocialLinkConfig {
   id: SocialPlatformId;
   platformName: string;
+  tooltipLabel: string;
   displayName: string;
   handle: string;
   url: string;
@@ -15,11 +16,12 @@ export interface SocialLinkConfig {
 export const INSTAGRAM_SOCIAL_LINK: SocialLinkConfig = {
   id: 'instagram',
   platformName: 'Instagram',
+  tooltipLabel: 'Instagram',
   displayName: 'Krishna Ladva',
   handle: '@ladva_2509',
   url: 'https://www.instagram.com/ladva_2509/',
   ctaLabel: 'Follow Me',
-  ariaLabel: 'Follow Krishna Ladva (@ladva_2509) on Instagram (opens in a new tab)',
+  ariaLabel: 'Instagram (opens in a new tab)',
   stickerNote: 'visual notes & reels',
   description:
     'Creative snapshots, design experiments, and everyday visual notes behind the projects I build.',
@@ -28,11 +30,12 @@ export const INSTAGRAM_SOCIAL_LINK: SocialLinkConfig = {
 export const LINKEDIN_SOCIAL_LINK: SocialLinkConfig = {
   id: 'linkedin',
   platformName: 'LinkedIn',
+  tooltipLabel: 'LinkedIn',
   displayName: 'Krishna Ladva',
   handle: 'krishnaladva09',
   url: 'https://www.linkedin.com/in/krishnaladva09/',
   ctaLabel: "Let's Connect",
-  ariaLabel: 'Connect with Krishna Ladva (krishnaladva09) on LinkedIn (opens in a new tab)',
+  ariaLabel: 'LinkedIn (opens in a new tab)',
   stickerNote: 'software, ai & collabs',
   description:
     'My transition into AI and software engineering, project write-ups, cloud learning notes, and technical collaborations.',
@@ -41,11 +44,12 @@ export const LINKEDIN_SOCIAL_LINK: SocialLinkConfig = {
 export const GITHUB_SOCIAL_LINK: SocialLinkConfig = {
   id: 'github',
   platformName: 'GitHub',
+  tooltipLabel: 'GitHub',
   displayName: 'Krishna Ladva',
   handle: 'KrishnaLadva',
   url: 'https://github.com/KrishnaLadva',
   ctaLabel: 'Explore Code',
-  ariaLabel: 'Explore Krishna Ladva (KrishnaLadva) repositories on GitHub (opens in a new tab)',
+  ariaLabel: 'GitHub (opens in a new tab)',
   stickerNote: 'python, react & ai builds',
   description:
     'Source code for web applications, AI workflow prototypes, full-stack coursework, and active builds.',
@@ -109,7 +113,7 @@ export function resolveSocialLinks(linkedinUrlOverride?: string): {
     ...LINKEDIN_SOCIAL_LINK,
     url: resolvedLinkedinUrl,
     handle: resolvedHandle,
-    ariaLabel: `Connect with ${LINKEDIN_SOCIAL_LINK.displayName} (${resolvedHandle}) on LinkedIn (opens in a new tab)`,
+    ariaLabel: LINKEDIN_SOCIAL_LINK.ariaLabel,
   };
 
   return {

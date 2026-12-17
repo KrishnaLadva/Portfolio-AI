@@ -65,6 +65,7 @@ function SocialTiltCard({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={social.ariaLabel}
+      title={social.tooltipLabel}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       style={{
@@ -158,10 +159,10 @@ export default function SocialFriendsSection({
                   visual diary &amp; creative notes
                 </p>
                 <h3 className="mt-0.5 font-editorial text-2xl font-semibold tracking-tight text-white">
-                  {instagram.handle}
+                  {instagram.platformName}
                 </h3>
                 <p className="mt-1 text-xs font-medium text-white/90">
-                  {instagram.displayName} · Creative Storytelling
+                  Creative Storytelling
                 </p>
               </div>
             </div>
@@ -235,10 +236,10 @@ export default function SocialFriendsSection({
                   careers, ai &amp; engineering
                 </p>
                 <h3 className="mt-0.5 font-editorial text-2xl font-semibold tracking-tight text-white">
-                  {linkedin.displayName}
+                  {linkedin.platformName}
                 </h3>
-                <p className="mt-1 font-mono text-xs font-medium text-white/90">
-                  in/{linkedin.handle}
+                <p className="mt-1 text-xs font-medium text-white/90">
+                  Professional Network &amp; AI Projects
                 </p>
               </div>
             </div>
@@ -311,10 +312,10 @@ export default function SocialFriendsSection({
                   repositories &amp; experiments
                 </p>
                 <h3 className="mt-0.5 font-editorial text-2xl font-semibold tracking-tight text-white">
-                  {github.handle}
+                  {github.platformName}
                 </h3>
-                <p className="mt-1 font-mono text-xs font-medium text-white/85">
-                  github.com/{github.handle}
+                <p className="mt-1 text-xs font-medium text-white/85">
+                  Code &amp; Open Repositories
                 </p>
               </div>
             </div>

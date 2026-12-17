@@ -330,6 +330,24 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidContactTopic(value) {
+      return value is string && value.size() <= 60 && value in [
+        'Job Opportunity',
+        'Internship Opportunity',
+        'AI/ML Project',
+        'Software Development',
+        'Freelance Project',
+        'Technical Collaboration',
+        'Networking',
+        'Portfolio Feedback',
+        'General Enquiry',
+        'Digital Marketing Internship',
+        'Social Media & Content Creation',
+        'SEO & Website Support',
+        'General Inquiry'
+      ];
+    }
+
     function isValidContactMessage(data) {
       return data.keys().hasAll([
           'senderUid',
@@ -346,23 +364,45 @@ service cloud.firestore {
           'senderName',
           'senderEmail',
           'collaborationType',
+          'purpose',
+          'subject',
+          'company',
+          'designation',
+          'linkedinUrl',
+          'referenceId',
+          'identityType',
+          'isVerifiedSender',
+          'verifiedAccountEmail',
+          'isImportant',
+          'submissionSource',
+          'emailNotificationStatus',
+          'emailNotificationId',
+          'emailNotificationError',
           'message',
           'status',
           'createdAt',
           'updatedAt'
         ])
-        && isValidId(data.senderUid)
+        && data.senderUid is string && data.senderUid.size() <= 128 && data.senderUid.matches('^[a-zA-Z0-9_\\-]*$')
         && data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 80
         && data.senderEmail is string && data.senderEmail.size() >= 5 && data.senderEmail.size() <= 160 && data.senderEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
-        && data.collaborationType is string && data.collaborationType.size() <= 60
-        && data.collaborationType in [
-          'Digital Marketing Internship',
-          'Social Media & Content Creation',
-          'SEO & Website Support',
-          'General Inquiry'
-        ]
+        && isValidContactTopic(data.collaborationType)
+        && (!('purpose' in data) || isValidContactTopic(data.purpose))
+        && (!('subject' in data) || (data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 140))
+        && (!('company' in data) || (data.company is string && data.company.size() <= 120))
+        && (!('designation' in data) || (data.designation is string && data.designation.size() <= 120))
+        && (!('linkedinUrl' in data) || (data.linkedinUrl is string && data.linkedinUrl.size() <= 300))
+        && (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() >= 4 && data.referenceId.size() <= 40))
+        && (!('identityType' in data) || (data.identityType is string && data.identityType.size() <= 30 && data.identityType in ['google_verified', 'guest_unverified']))
+        && (!('isVerifiedSender' in data) || data.isVerifiedSender is bool)
+        && (!('verifiedAccountEmail' in data) || (data.verifiedAccountEmail is string && data.verifiedAccountEmail.size() <= 160))
+        && (!('isImportant' in data) || data.isImportant is bool)
+        && (!('submissionSource' in data) || (data.submissionSource is string && data.submissionSource.size() <= 30 && data.submissionSource in ['backend_api', 'verified_client']))
+        && (!('emailNotificationStatus' in data) || (data.emailNotificationStatus is string && data.emailNotificationStatus.size() <= 30 && data.emailNotificationStatus in ['sent', 'failed', 'not_configured', 'pending']))
+        && (!('emailNotificationId' in data) || (data.emailNotificationId is string && data.emailNotificationId.size() <= 120))
+        && (!('emailNotificationError' in data) || (data.emailNotificationError is string && data.emailNotificationError.size() <= 300))
         && data.message is string && data.message.size() >= 10 && data.message.size() <= 1500
-        && data.status is string && data.status.size() <= 20 && data.status in ['new', 'read', 'replied']
+        && data.status is string && data.status.size() <= 20 && data.status in ['new', 'read', 'replied', 'archived']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -743,7 +783,15 @@ service cloud.firestore {
       allow create: if isVerifiedUser()
         && isValidId(messageId)
         && isValidContactMessage(incoming())
+        && isValidId(incoming().senderUid)
         && incoming().senderUid == request.auth.uid
+        && (!('isVerifiedSender' in incoming()) || incoming().isVerifiedSender == true)
+        && (!('identityType' in incoming()) || incoming().identityType == 'google_verified')
+        && (!('verifiedAccountEmail' in incoming()) || incoming().verifiedAccountEmail == request.auth.token.email)
+        && (!('isImportant' in incoming()) || incoming().isImportant == false)
+        && !('emailNotificationStatus' in incoming())
+        && !('emailNotificationId' in incoming())
+        && !('emailNotificationError' in incoming())
         && incoming().status == 'new'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -760,12 +808,15 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'status',
+          'isImportant',
           'updatedAt'
         ])
         && (
           incoming().status == existing().status ||
-          (existing().status == 'new' && incoming().status in ['read', 'replied']) ||
-          (existing().status == 'read' && incoming().status == 'replied')
+          (existing().status == 'new' && incoming().status in ['read', 'replied', 'archived']) ||
+          (existing().status == 'read' && incoming().status in ['replied', 'archived']) ||
+          (existing().status == 'replied' && incoming().status == 'archived') ||
+          (existing().status == 'archived' && incoming().status in ['read', 'replied'])
         );
 
       allow delete: if isValidId(messageId) && (

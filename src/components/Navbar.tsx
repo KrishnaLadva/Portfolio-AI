@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Bell, Menu, X } from 'lucide-react';
 
 interface NavbarProps {
   brandName: string;
   isArticleView?: boolean;
   isAuthenticated?: boolean;
+  isAdmin?: boolean;
+  unreadInboxCount?: number;
   activeHash?: string;
   onNavigateSection?: (href: string) => void;
 }
@@ -24,6 +26,8 @@ export default function Navbar({
   brandName,
   isArticleView = false,
   isAuthenticated = false,
+  isAdmin = false,
+  unreadInboxCount = 0,
   activeHash = '',
   onNavigateSection,
 }: NavbarProps) {
@@ -89,8 +93,24 @@ export default function Navbar({
           </a>
         </nav>
 
-        {/* Zone 3: Primary Let's Connect CTA */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Admin Notification Bell + Primary Let's Connect CTA */}
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          {isAdmin && (
+            <a
+              href="#contact-inbox"
+              onClick={(e) => handleLinkClick(e, '#contact-inbox')}
+              aria-label={`Owner inbox notifications (${unreadInboxCount} unread)`}
+              title={`Owner Inbox: ${unreadInboxCount} unread`}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#29212b] bg-white text-[#29212b] shadow-[2px_2px_0_#29212b] transition-colors hover:bg-[#fff19e]"
+            >
+              <Bell className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
+              {unreadInboxCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 inline-flex min-w-5 items-center justify-center rounded-full border border-[#29212b] bg-[#fff19e] px-1 text-[10px] font-bold leading-4 text-[#29212b] tabular-nums">
+                  {unreadInboxCount > 99 ? '99+' : unreadInboxCount}
+                </span>
+              )}
+            </a>
+          )}
           <a
             href="#contact"
             onClick={(e) => handleLinkClick(e, '#contact')}

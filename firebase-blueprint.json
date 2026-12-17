@@ -491,15 +491,15 @@
     },
     "ContactMessage": {
       "title": "ContactMessage",
-      "description": "Authenticated visitor collaboration inquiry persisted for Krishna's reply inbox.",
+      "description": "Visitor or verified-user enquiry stored for Krishna's private owner inbox with verification distinction and email notification status.",
       "type": "object",
       "properties": {
         "senderUid": {
           "type": "string",
-          "description": "Firebase Auth UID of the verified sender.",
-          "minLength": 1,
+          "description": "Firebase Auth UID of verified sender, or empty string for unauthenticated guest submissions via backend endpoint.",
+          "minLength": 0,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
         },
         "senderName": {
           "type": "string",
@@ -509,21 +509,118 @@
         },
         "senderEmail": {
           "type": "string",
-          "description": "Reply-to email address for the inquiry.",
+          "description": "Reply-to email address provided by the visitor.",
           "minLength": 5,
           "maxLength": 160,
           "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
         },
         "collaborationType": {
           "type": "string",
-          "description": "Selected collaboration topic.",
+          "description": "Enquiry purpose / legacy collaboration topic.",
           "enum": [
+            "Job Opportunity",
+            "Internship Opportunity",
+            "AI/ML Project",
+            "Software Development",
+            "Freelance Project",
+            "Technical Collaboration",
+            "Networking",
+            "Portfolio Feedback",
+            "General Enquiry",
             "Digital Marketing Internship",
             "Social Media & Content Creation",
             "SEO & Website Support",
             "General Inquiry"
           ],
           "maxLength": 60
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Selected enquiry purpose from contact form.",
+          "enum": [
+            "Job Opportunity",
+            "Internship Opportunity",
+            "AI/ML Project",
+            "Software Development",
+            "Freelance Project",
+            "Technical Collaboration",
+            "Networking",
+            "Portfolio Feedback",
+            "General Enquiry",
+            "Digital Marketing Internship",
+            "Social Media & Content Creation",
+            "SEO & Website Support",
+            "General Inquiry"
+          ],
+          "maxLength": 60
+        },
+        "subject": {
+          "type": "string",
+          "description": "Enquiry subject line.",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "company": {
+          "type": "string",
+          "description": "Optional company or organization name.",
+          "maxLength": 120
+        },
+        "designation": {
+          "type": "string",
+          "description": "Optional sender designation or role.",
+          "maxLength": 120
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "description": "Optional LinkedIn profile URL.",
+          "maxLength": 300
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Unique human-readable enquiry reference ID (e.g. ENQ-20261217-AB12CD).",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "identityType": {
+          "type": "string",
+          "description": "Distinguishes Google-verified identity from self-reported guest details.",
+          "enum": ["google_verified", "guest_unverified"],
+          "maxLength": 30
+        },
+        "isVerifiedSender": {
+          "type": "boolean",
+          "description": "True only when Firebase Auth ID token verified the sender's email."
+        },
+        "verifiedAccountEmail": {
+          "type": "string",
+          "description": "Verified Firebase Auth account email when signed in, empty string for guests.",
+          "maxLength": 160
+        },
+        "isImportant": {
+          "type": "boolean",
+          "description": "Admin star/priority marker."
+        },
+        "submissionSource": {
+          "type": "string",
+          "description": "Submission channel identifier.",
+          "enum": ["backend_api", "verified_client"],
+          "maxLength": 30
+        },
+        "emailNotificationStatus": {
+          "type": "string",
+          "description": "Server-side Resend notification delivery status.",
+          "enum": ["sent", "failed", "not_configured", "pending"],
+          "maxLength": 30
+        },
+        "emailNotificationId": {
+          "type": "string",
+          "description": "Provider message ID returned by Resend when sent.",
+          "maxLength": 120
+        },
+        "emailNotificationError": {
+          "type": "string",
+          "description": "Sanitized delivery diagnostic when email sending fails.",
+          "maxLength": 300
         },
         "message": {
           "type": "string",
@@ -534,7 +631,7 @@
         "status": {
           "type": "string",
           "description": "Inbox triage state.",
-          "enum": ["new", "read", "replied"],
+          "enum": ["new", "read", "replied", "archived"],
           "maxLength": 20
         },
         "createdAt": {

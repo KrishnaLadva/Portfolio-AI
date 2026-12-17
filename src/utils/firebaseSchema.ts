@@ -25,6 +25,11 @@ export const FIRESTORE_BOUNDS = {
   senderNameMin: 2,
   senderNameMax: 80,
   collaborationTypeMax: 60,
+  companyMax: 120,
+  designationMax: 120,
+  subjectMin: 3,
+  subjectMax: 140,
+  referenceIdMax: 40,
   messageMin: 10,
   messageMax: 1500,
   statusMax: 20,
@@ -69,17 +74,39 @@ export type PortfolioThemeAccent = (typeof PORTFOLIO_THEME_ACCENTS)[number];
 export const SKILL_PROFICIENCIES = ['Foundational', 'Intermediate', 'Advanced'] as const;
 export type SkillProficiency = (typeof SKILL_PROFICIENCIES)[number];
 
-export const COLLABORATION_TOPICS = [
+export const ENQUIRY_PURPOSES = [
+  'Job Opportunity',
+  'Internship Opportunity',
+  'AI/ML Project',
+  'Software Development',
+  'Freelance Project',
+  'Technical Collaboration',
+  'Networking',
+  'Portfolio Feedback',
+  'General Enquiry',
+] as const;
+
+export type EnquiryPurpose = (typeof ENQUIRY_PURPOSES)[number];
+
+export const LEGACY_COLLABORATION_TOPICS = [
   'Digital Marketing Internship',
   'Social Media & Content Creation',
   'SEO & Website Support',
   'General Inquiry',
 ] as const;
 
+export const COLLABORATION_TOPICS = [
+  ...ENQUIRY_PURPOSES,
+  ...LEGACY_COLLABORATION_TOPICS,
+] as const;
+
 export type CollaborationTopic = (typeof COLLABORATION_TOPICS)[number];
 
-export const CONTACT_MESSAGE_STATUSES = ['new', 'read', 'replied'] as const;
+export const CONTACT_MESSAGE_STATUSES = ['new', 'read', 'replied', 'archived'] as const;
 export type ContactMessageStatus = (typeof CONTACT_MESSAGE_STATUSES)[number];
+
+export type ContactIdentityType = 'google_verified' | 'guest_unverified';
+export type ContactEmailNotificationStatus = 'sent' | 'failed' | 'not_configured' | 'pending';
 
 export interface UserProfileRecord {
   uid: string;
@@ -186,12 +213,26 @@ export interface CertificationDoc {
 
 export interface ContactMessageRecord {
   id: string;
+  referenceId: string;
   senderUid: string;
   senderName: string;
   senderEmail: string;
+  company: string;
+  designation: string;
+  linkedinUrl: string;
+  purpose: CollaborationTopic;
   collaborationType: CollaborationTopic;
+  subject: string;
   message: string;
   status: ContactMessageStatus;
+  identityType: ContactIdentityType;
+  isVerifiedSender: boolean;
+  verifiedAccountEmail: string;
+  isImportant: boolean;
+  submissionSource?: 'backend_api' | 'verified_client';
+  emailNotificationStatus?: ContactEmailNotificationStatus;
+  emailNotificationId?: string;
+  emailNotificationError?: string;
   createdAtMs: number | null;
   updatedAtMs: number | null;
 }
@@ -275,8 +316,9 @@ export function sanitizeBoardNote(note: string): string {
 }
 
 export function normalizeCollaborationTopic(topic: string): CollaborationTopic {
-  const match = COLLABORATION_TOPICS.find((t) => t === topic.trim());
-  return match ?? 'General Inquiry';
+  const trimmed = topic.trim();
+  const match = COLLABORATION_TOPICS.find((t) => t === trimmed);
+  return match ?? 'General Enquiry';
 }
 
 export function normalizeThemeAccent(value: string | undefined): PortfolioThemeAccent {
@@ -469,20 +511,62 @@ export function buildContactMessageCreatePayload(params: {
   senderName: string;
   senderEmail: string;
   collaborationType: string;
+  purpose?: string;
+  subject?: string;
+  company?: string;
+  designation?: string;
+  linkedinUrl?: string;
+  referenceId?: string;
+  verifiedAccountEmail?: string;
   message: string;
 }): {
   senderUid: string;
   senderName: string;
   senderEmail: string;
   collaborationType: CollaborationTopic;
+  purpose: CollaborationTopic;
+  subject: string;
+  company: string;
+  designation: string;
+  linkedinUrl: string;
+  referenceId: string;
+  identityType: 'google_verified';
+  isVerifiedSender: true;
+  verifiedAccountEmail: string;
+  isImportant: false;
+  submissionSource: 'verified_client';
   message: string;
   status: 'new';
 } {
+  const normalizedPurpose = normalizeCollaborationTopic(params.purpose || params.collaborationType);
+  const rawSubject = (params.subject ?? '').trim();
+  const subject = (rawSubject.length >= FIRESTORE_BOUNDS.subjectMin ? rawSubject : normalizedPurpose).slice(
+    0,
+    FIRESTORE_BOUNDS.subjectMax,
+  );
+  const referenceId = (
+    params.referenceId?.trim() ||
+    `ENQ-${Date.now().toString(36).toUpperCase()}`
+  ).slice(0, FIRESTORE_BOUNDS.referenceIdMax);
+
   return {
     senderUid: params.senderUid,
     senderName: params.senderName.trim().slice(0, FIRESTORE_BOUNDS.senderNameMax),
     senderEmail: params.senderEmail.trim().slice(0, FIRESTORE_BOUNDS.emailMax),
-    collaborationType: normalizeCollaborationTopic(params.collaborationType),
+    collaborationType: normalizedPurpose,
+    purpose: normalizedPurpose,
+    subject,
+    company: (params.company ?? '').trim().slice(0, FIRESTORE_BOUNDS.companyMax),
+    designation: (params.designation ?? '').trim().slice(0, FIRESTORE_BOUNDS.designationMax),
+    linkedinUrl: (params.linkedinUrl ?? '').trim().slice(0, FIRESTORE_BOUNDS.urlMax),
+    referenceId,
+    identityType: 'google_verified',
+    isVerifiedSender: true,
+    verifiedAccountEmail: (params.verifiedAccountEmail ?? params.senderEmail)
+      .trim()
+      .slice(0, FIRESTORE_BOUNDS.emailMax),
+    isImportant: false,
+    submissionSource: 'verified_client',
     message: params.message.trim().slice(0, FIRESTORE_BOUNDS.messageMax),
     status: 'new',
   };
@@ -520,16 +604,21 @@ export function buildPortfolioConfigPayload(
 }
 
 export function buildAdminMailtoReplyHref(
-  record: ContactMessageRecord,
+  record: Pick<
+    ContactMessageRecord,
+    'senderName' | 'senderEmail' | 'purpose' | 'collaborationType' | 'subject' | 'referenceId' | 'message'
+  >,
   ownerName: string,
   adminReplyNote = '',
 ): string {
-  const subject = encodeURIComponent(`Re: ${record.collaborationType} — ${ownerName}`);
+  const topic = record.subject?.trim() || record.purpose || record.collaborationType;
+  const refSuffix = record.referenceId ? ` [${record.referenceId}]` : '';
+  const subject = encodeURIComponent(`Re: ${topic}${refSuffix} — ${ownerName}`);
   const trimmedNote = adminReplyNote.trim();
   const notePart = trimmedNote
     ? `${trimmedNote}\n\n`
-    : `Hi ${record.senderName},\n\nThank you for reaching out regarding ${record.collaborationType}!\n\n`;
-  const quotePart = `---\nYour original message:\n${record.message}`;
+    : `Hi ${record.senderName},\n\nThank you for reaching out regarding ${record.purpose || record.collaborationType}!\n\n`;
+  const quotePart = `---\nYour original message (${record.referenceId || 'Enquiry'}):\n${record.message}`;
   const body = encodeURIComponent(`${notePart}Best regards,\n${ownerName}\n\n${quotePart}`);
   return `mailto:${record.senderEmail}?subject=${subject}&body=${body}`;
 }
@@ -539,7 +628,17 @@ export function isAllowedContactTransition(
   nextStatus: ContactMessageStatus,
 ): boolean {
   if (currentStatus === nextStatus) return true;
-  if (currentStatus === 'new') return nextStatus === 'read' || nextStatus === 'replied';
-  if (currentStatus === 'read') return nextStatus === 'replied';
+  if (currentStatus === 'new') {
+    return nextStatus === 'read' || nextStatus === 'replied' || nextStatus === 'archived';
+  }
+  if (currentStatus === 'read') {
+    return nextStatus === 'replied' || nextStatus === 'archived';
+  }
+  if (currentStatus === 'replied') {
+    return nextStatus === 'archived';
+  }
+  if (currentStatus === 'archived') {
+    return nextStatus === 'read' || nextStatus === 'replied';
+  }
   return false;
 }

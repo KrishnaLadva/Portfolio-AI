@@ -5,6 +5,7 @@ import type {
   PortfolioProject,
   ProfileData,
   ProjectCategory,
+  RecentlyLearnedNote,
   SkillCategoryGroup,
 } from '../types/portfolio';
 
@@ -465,6 +466,69 @@ export const LEARNING_JOURNEY_MILESTONES: LearningJourneyMilestone[] = [
       'Turning learning into concrete software—actively developing ClinicQueue and LifeGrid alongside shipped builds like PortfolioAI, NextAura, and Pier-25.',
     focusAreas: ['ClinicQueue (In Dev)', 'LifeGrid (In Dev)', 'PortfolioAI · NextAura · Pier-25'],
     codePreview: `const projects = ["ClinicQueue", "LifeGrid", "PortfolioAI", "NextAura", "Pier-25"];`,
+  },
+];
+
+export const RECENTLY_LEARNED_NOTES: RecentlyLearnedNote[] = [
+  {
+    id: 'note-gemini-schemas',
+    sticker: 'genai.json',
+    handwrittenTag: 'ai engineering note',
+    title: 'Structured JSON Schemas with Gemini API',
+    takeaway:
+      'Enforcing typed response schemas and grounding rules keeps LLM search and Q&A replies predictable and factual.',
+    noteColor: 'butter',
+    projectLink: 'Applied in PortfolioAI',
+  },
+  {
+    id: 'note-firestore-rules',
+    sticker: 'rules v2',
+    handwrittenTag: 'cloud security note',
+    title: 'Owner-Only & Public Visibility Firestore Rules',
+    takeaway:
+      'Separating public portfolio checks from private admin notes and testing rules against real auth contexts.',
+    noteColor: 'lilac',
+    projectLink: 'Applied in PortfolioAI',
+  },
+  {
+    id: 'note-python-core',
+    sticker: 'py 3.12',
+    handwrittenTag: 'daily practice',
+    title: 'Python Data Structures & Clean Functions',
+    takeaway:
+      'Practicing modular Python syntax, dictionaries, list comprehensions, and API scripts toward ML workflows.',
+    noteColor: 'cream',
+    projectLink: 'AI & ML Roadmap',
+  },
+  {
+    id: 'note-queue-states',
+    sticker: 'queue.tsx',
+    handwrittenTag: 'in development',
+    title: 'Clinic Token Lifecycle & Edge Cases',
+    takeaway:
+      'Modeling deterministic check-in, waiting, active, and skipped token states cleanly in React & TypeScript.',
+    noteColor: 'pink',
+    projectLink: 'Building ClinicQueue',
+  },
+  {
+    id: 'note-time-blocks',
+    sticker: 'grid.ts',
+    handwrittenTag: 'in development',
+    title: 'Calendar Date Math & Time-Block Grids',
+    takeaway:
+      'Structuring reusable schedule intervals and keyboard-friendly daily planner grids without heavy UI clutter.',
+    noteColor: 'butter',
+    projectLink: 'Developing LifeGrid',
+  },
+  {
+    id: 'note-node-tests',
+    sticker: 'node:test',
+    handwrittenTag: 'quality habit',
+    title: 'Decoupling Pure Logic for Unit Testing',
+    takeaway:
+      'Extracting validation, payment checks, and prompt builders into pure TypeScript modules tested via node:test.',
+    noteColor: 'lilac',
+    projectLink: 'Applied across builds',
   },
 ];
 

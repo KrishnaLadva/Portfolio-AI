@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowDownRight,
   Bookmark,
@@ -9,8 +9,13 @@ import {
   MessageSquareText,
   Terminal,
 } from 'lucide-react';
-import { MotionConfig, motion } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type { ProfileData } from '../types/portfolio';
+import {
+  CURRENTLY_BUILDING_ITEMS,
+  getCurrentlyBuildingText,
+  getNextCurrentlyBuildingIndex,
+} from '../utils/currentlyBuildingLogic';
 import { SocialInlineLinks } from './SocialBrandIcons';
 
 interface HeroSectionProps {
@@ -56,6 +61,18 @@ export default function HeroSection({
   onOpenInbox,
 }: HeroSectionProps) {
   const [imgError, setImgError] = useState(false);
+  const [statusIndex, setStatusIndex] = useState(0);
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setStatusIndex((prev) =>
+        getNextCurrentlyBuildingIndex(prev, CURRENTLY_BUILDING_ITEMS.length),
+      );
+    }, 2800);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const activeStatusText = getCurrentlyBuildingText(statusIndex);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -89,20 +106,46 @@ export default function HeroSection({
                 {profile.heroHeadline}
               </p>
 
-              <p className="mt-4 max-w-xl rounded-xl border border-[#29212b]/15 bg-[#fffaf0]/90 px-4 py-3 text-base leading-relaxed text-[#524656] sm:text-lg">
+              {/* Animated Currently Building Indicator */}
+              <div
+                aria-live="polite"
+                data-testid="currently-building-indicator"
+                className="mt-3 inline-flex max-w-full items-center gap-2.5 rounded-lg border border-[#29212b] bg-white px-3.5 py-1.5 shadow-[2px_3px_0_#29212b]"
+              >
+                <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                  <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16a34a] opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#15803d]" />
+                </span>
+                <div className="min-w-0 overflow-hidden">
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={activeStatusText}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="block truncate font-mono text-xs font-semibold text-[#29212b] sm:text-[13px]"
+                    >
+                      {activeStatusText}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+              </div>
+
+              <p className="mt-3 max-w-xl rounded-xl border border-[#29212b]/15 bg-[#fffaf0]/90 px-4 py-2.5 text-base leading-relaxed text-[#524656] sm:text-[17px]">
                 {profile.heroIntro}
               </p>
 
               <SocialInlineLinks
                 variant="hero"
                 linkedinUrlOverride={profile.linkedinUrl}
-                className="mt-4"
+                className="mt-3.5"
               />
 
-              <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
+              <div className="mt-5 flex flex-wrap items-center gap-3 sm:gap-3.5">
                 <a
                   href="#portfolio"
-                  className="paper-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold whitespace-nowrap shrink-0"
+                  className="paper-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0"
                 >
                   <span>Explore projects</span>
                   <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
@@ -113,7 +156,7 @@ export default function HeroSection({
                 <a
                   href={profile.resumePdfUrl}
                   download="Krishna_Ladva_Resume.pdf"
-                  className="paper-btn-secondary inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold whitespace-nowrap shrink-0"
+                  className="paper-btn-secondary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Download Résumé</span>
@@ -121,7 +164,7 @@ export default function HeroSection({
               </div>
 
               {/* Secondary lightweight options */}
-              <div className="mt-5 flex flex-wrap items-center gap-5 text-sm">
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
                 <a
                   href="#learning-journey"
                   className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853]"

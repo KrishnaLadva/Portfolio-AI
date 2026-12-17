@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowUpRight,
   Bookmark,
+  Eye,
   LayoutGrid,
   List,
   Loader2,
@@ -20,6 +21,7 @@ interface PortfolioBoardProps {
   onToggleSavePin: (pinId: string) => void;
   onOpenSavedBoard: () => void;
   onSelectProject: (project: PortfolioProject) => void;
+  onQuickPreview: (project: PortfolioProject) => void;
 }
 
 const DISCOVERY_PROMPTS = [
@@ -48,6 +50,7 @@ export default function PortfolioBoard({
   onToggleSavePin,
   onOpenSavedBoard,
   onSelectProject,
+  onQuickPreview,
 }: PortfolioBoardProps) {
   const projects = allProjects.filter((project) => project.sectionGroup === 'development');
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
@@ -493,16 +496,32 @@ export default function PortfolioBoard({
                               </p>
                             </div>
 
-                            <div className="mt-4 flex items-center justify-between border-t border-[#29212b]/15 pt-3 text-xs text-[#524656]">
-                              <span className="truncate font-mono text-[11px]">
-                                {project.toolsUsed.slice(0, 3).join(' · ')}
-                              </span>
-                              <span className="ml-2 shrink-0 font-semibold text-[#29212b] group-hover:text-[#7e2853]">
-                                Inspect →
-                              </span>
-                            </div>
+                            <p className="mt-3 truncate font-mono text-[11px] text-[#524656]">
+                              {project.toolsUsed.slice(0, 3).join(' · ')}
+                            </p>
                           </div>
                         </button>
+
+                        {/* Dedicated Card Action Footer (sibling outside clickable card body) */}
+                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#29212b]/15 px-2 pt-3 pb-1 text-xs">
+                          <button
+                            type="button"
+                            onClick={() => onQuickPreview(project)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b] bg-[#fff19e] px-3 py-1.5 text-xs font-semibold text-[#29212b] shadow-[2px_2px_0_#29212b] transition-colors hover:bg-[#f6b7cb]"
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Quick Preview</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onSelectProject(project)}
+                            className="inline-flex items-center gap-1 font-semibold text-[#29212b] transition-colors hover:text-[#7e2853]"
+                          >
+                            <span>Full Case</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
                       </motion.article>
                     );
                   })}
@@ -557,7 +576,15 @@ export default function PortfolioBoard({
                             </p>
                           </div>
                         </button>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => onQuickPreview(project)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b] bg-[#fff19e] px-3 py-2 text-xs font-semibold text-[#29212b] transition-colors hover:bg-[#f6b7cb]"
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Quick Preview</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => onToggleSavePin(project.id)}

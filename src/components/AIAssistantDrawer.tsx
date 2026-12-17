@@ -11,10 +11,10 @@ interface AIAssistantDrawerProps {
 }
 
 const STARTER_QUESTIONS = [
-  'What projects is Krishna building right now?',
-  'Tell me about PortfolioAI and NextAura',
-  'What AI, Python, and cloud tools does she use?',
-  'How does her marketing background help in engineering?',
+  'What is Krishna currently building?',
+  'Show me her best development projects.',
+  'What makes her different?',
+  'What technologies is she learning?',
 ];
 
 export default function AIAssistantDrawer({
@@ -33,7 +33,45 @@ export default function AIAssistantDrawer({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [hideNearContactSubmit, setHideNearContactSubmit] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    let intersectionObserver: IntersectionObserver | null = null;
+    let observedTarget: HTMLElement | null = null;
+
+    const attach = () => {
+      const target = document.getElementById('contact-submit-zone');
+      if (target === observedTarget) return;
+      intersectionObserver?.disconnect();
+      observedTarget = target;
+      if (!target) {
+        setHideNearContactSubmit(false);
+        return;
+      }
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          setHideNearContactSubmit(Boolean(entry?.isIntersecting));
+        },
+        { threshold: 0.05 },
+      );
+      intersectionObserver.observe(target);
+    };
+
+    attach();
+    const mutationObserver =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(() => attach())
+        : null;
+    mutationObserver?.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      intersectionObserver?.disconnect();
+      mutationObserver?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -100,13 +138,17 @@ export default function AIAssistantDrawer({
 
   return (
     <>
-      {/* Floating launcher button */}
+      {/* Floating launcher button — tucks out of view when Contact submit zone is visible */}
       {!open && (
         <button
           type="button"
           onClick={() => onOpenChange(true)}
           aria-label="Open AI Portfolio Assistant"
-          className="fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-xl border border-[#29212b] bg-[#fff19e] px-3.5 py-2.5 text-xs font-semibold text-[#29212b] shadow-[3px_4px_0_#29212b] transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#f6b7cb] sm:right-5 sm:bottom-5 sm:px-4 sm:py-3 sm:text-sm"
+          aria-hidden={hideNearContactSubmit}
+          tabIndex={hideNearContactSubmit ? -1 : 0}
+          className={`fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-xl border border-[#29212b] bg-[#fff19e] px-3.5 py-2.5 text-xs font-semibold text-[#29212b] shadow-[3px_4px_0_#29212b] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f6b7cb] sm:right-5 sm:bottom-5 sm:px-4 sm:py-3 sm:text-sm ${
+            hideNearContactSubmit ? 'pointer-events-none translate-y-4 opacity-0' : 'opacity-100'
+          }`}
         >
           <MessageSquareText className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
           <span className="hidden sm:inline">Ask Portfolio AI</span>

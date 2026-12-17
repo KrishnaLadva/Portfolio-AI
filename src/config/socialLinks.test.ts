@@ -31,6 +31,8 @@ test('SOCIAL_LINKS defines exact Instagram, LinkedIn, and GitHub profiles withou
 
   for (const item of SOCIAL_LINKS) {
     assert.ok(item.ariaLabel.includes('opens in a new tab'));
+    assert.equal(item.tooltipLabel, item.platformName);
+    assert.doesNotMatch(item.ariaLabel, /@ladva_2509|krishnaladva09|KrishnaLadva|https?:\/\//i);
     assert.doesNotMatch(item.description, /\d+k\b|\bfollowers\b|\bconnections\b/i);
     assert.doesNotMatch(item.stickerNote, /\d+k\b|\bfollowers\b|\bconnections\b/i);
   }
@@ -40,6 +42,7 @@ test('resolveSocialLinks normalizes Krishna LinkedIn URL with canonical trailing
   const withoutTrailingSlash = resolveSocialLinks('https://www.linkedin.com/in/krishnaladva09');
   assert.equal(withoutTrailingSlash.linkedin.url, 'https://www.linkedin.com/in/krishnaladva09/');
   assert.equal(withoutTrailingSlash.linkedin.handle, 'krishnaladva09');
+  assert.equal(withoutTrailingSlash.linkedin.tooltipLabel, 'LinkedIn');
   assert.equal(withoutTrailingSlash.instagram.url, 'https://www.instagram.com/ladva_2509/');
   assert.equal(withoutTrailingSlash.github.url, 'https://github.com/KrishnaLadva');
   assert.equal(withoutTrailingSlash.all.length, 3);

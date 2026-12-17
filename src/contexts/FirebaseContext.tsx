@@ -61,12 +61,12 @@ import {
   buildProjectDocPayload,
   buildSkillDocPayload,
   buildUserProfileCreatePayload,
-  normalizeCollaborationTopic,
   normalizeSkillProficiency,
   normalizeThemeAccent,
   sanitizeBoardNote,
   sanitizeSavedPinIds,
   type CertificationDoc,
+  type ContactEmailNotificationStatus,
   type ContactMessageRecord,
   type ContactMessageStatus,
   type EducationDoc,
@@ -76,6 +76,7 @@ import {
   type ProjectDoc,
   type SkillDoc,
 } from '../utils/firebaseSchema';
+import { mapFirestoreContactDoc } from '../utils/contactInboxLogic';
 import {
   buildLegacyOwnerMigrationPlan,
   createEmptyPortfolioSeed,
@@ -141,13 +142,25 @@ interface FirebaseContextValue {
   messagesLoading: boolean;
   submitContactMessage: (
     values: ContactFormValues,
-    overrideUser?: User,
-  ) => Promise<{ id: string }>;
+    options?: {
+      website?: string;
+      formStartedAt?: number;
+      clientSubmissionId?: string;
+      overrideUser?: User;
+    },
+  ) => Promise<{
+    id: string;
+    referenceId: string;
+    identityType: 'google_verified' | 'guest_unverified';
+    isVerifiedSender: boolean;
+    emailNotificationStatus?: ContactEmailNotificationStatus;
+  }>;
   updateContactMessageStatus: (
     messageId: string,
     status: ContactMessageStatus,
     adminReplyNote: string,
   ) => Promise<void>;
+  toggleContactMessageImportant: (messageId: string, isImportant: boolean) => Promise<void>;
   deleteContactMessage: (messageId: string) => Promise<void>;
   workspace: UserWorkspaceBundle;
   refreshWorkspace: () => Promise<void>;
@@ -265,6 +278,8 @@ function getFriendlyAuthError(error: unknown): string {
     }
     case 'auth/operation-not-allowed':
       return 'Email/Password sign-in must be enabled in Firebase Console → Authentication → Sign-in method.';
+    case 'auth/configuration-not-found':
+      return `Firebase Authentication is not enabled yet for project "${resolvedFirebaseConfig.projectId}". Enable Authentication in Firebase Console or check your VITE_FIREBASE_* environment variables.`;
     case 'auth/email-already-in-use':
       return 'An account with this email already exists. Try signing in instead.';
     case 'auth/invalid-email':
@@ -777,22 +792,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       liveQuery,
       (snapshot) => {
         const records: ContactMessageRecord[] = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          const status =
-            data.status === 'read' || data.status === 'replied' ? data.status : 'new';
-          return {
-            id: docSnap.id,
-            senderUid: typeof data.senderUid === 'string' ? data.senderUid : '',
-            senderName: typeof data.senderName === 'string' ? data.senderName : 'Visitor',
-            senderEmail: typeof data.senderEmail === 'string' ? data.senderEmail : '',
-            collaborationType: normalizeCollaborationTopic(
-              typeof data.collaborationType === 'string' ? data.collaborationType : '',
-            ),
-            message: typeof data.message === 'string' ? data.message : '',
-            status,
+          const data = docSnap.data() as Record<string, unknown>;
+          return mapFirestoreContactDoc(docSnap.id, data, {
             createdAtMs: timestampToMillis(data.createdAt),
             updatedAtMs: timestampToMillis(data.updatedAt),
-          };
+          });
         });
 
         records.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
@@ -1617,31 +1621,146 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   );
 
   const submitContactMessage = useCallback(
-    async (values: ContactFormValues, overrideUser?: User): Promise<{ id: string }> => {
-      const activeUser = overrideUser ?? auth.currentUser;
-      if (!activeUser || !activeUser.emailVerified) {
-        throw new Error('Please sign in with a verified account to submit.');
+    async (
+      values: ContactFormValues,
+      options?: {
+        website?: string;
+        formStartedAt?: number;
+        clientSubmissionId?: string;
+        overrideUser?: User;
+      },
+    ): Promise<{
+      id: string;
+      referenceId: string;
+      identityType: 'google_verified' | 'guest_unverified';
+      isVerifiedSender: boolean;
+      emailNotificationStatus?: ContactEmailNotificationStatus;
+    }> => {
+      const activeUser = options?.overrideUser ?? auth.currentUser;
+      const isVerifiedAccount = Boolean(activeUser && activeUser.emailVerified);
+      const idToken = isVerifiedAccount && activeUser ? await activeUser.getIdToken() : null;
+
+      const requestBody = {
+        fullName: values.name,
+        email: values.email,
+        company: values.company,
+        designation: values.designation,
+        linkedinUrl: values.linkedinUrl,
+        purpose: values.collaborationType,
+        subject: values.subject,
+        message: values.message,
+        website: options?.website ?? '',
+        formStartedAt: options?.formStartedAt,
+        clientSubmissionId: options?.clientSubmissionId,
+      };
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (idToken) {
+        headers.Authorization = `Bearer ${idToken}`;
       }
 
-      const docRef = doc(collection(db, 'contact_messages'));
-      const docPath = `contact_messages/${docRef.id}`;
-      try {
-        const payload = buildContactMessageCreatePayload({
-          senderUid: activeUser.uid,
-          senderName: values.name,
-          senderEmail: values.email,
-          collaborationType: values.collaborationType,
-          message: values.message,
-        });
-        await setDoc(docRef, {
-          ...payload,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        return { id: docRef.id };
-      } catch (error) {
-        handleFirestoreError(error, OperationType.CREATE, docPath);
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(requestBody),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        saved?: boolean;
+        needsVerifiedClientWrite?: boolean;
+        id?: string;
+        docId?: string;
+        referenceId?: string;
+        identityType?: 'google_verified' | 'guest_unverified';
+        isVerifiedSender?: boolean;
+        verifiedAccountEmail?: string;
+        error?: string;
+        emailNotification?: {
+          status?: ContactEmailNotificationStatus;
+          messageId?: string;
+          error?: string;
+        };
+      };
+
+      if (response.ok && data.saved && data.id && data.referenceId) {
+        return {
+          id: data.id,
+          referenceId: data.referenceId,
+          identityType: data.identityType ?? (isVerifiedAccount ? 'google_verified' : 'guest_unverified'),
+          isVerifiedSender: Boolean(data.isVerifiedSender),
+          emailNotificationStatus: data.emailNotification?.status,
+        };
       }
+
+      // Verified Google/email-verified users can persist directly to contact_messages via Firestore rules
+      // when backend Admin SDK IAM is not yet configured in the host environment.
+      if (data.needsVerifiedClientWrite && activeUser && activeUser.emailVerified && idToken) {
+        const targetDocId = data.docId || doc(collection(db, 'contact_messages')).id;
+        const docRef = doc(db, 'contact_messages', targetDocId);
+        const docPath = `contact_messages/${targetDocId}`;
+        const referenceId =
+          data.referenceId || `ENQ-${targetDocId.slice(0, 8).toUpperCase()}`;
+
+        try {
+          const payload = buildContactMessageCreatePayload({
+            senderUid: activeUser.uid,
+            senderName: values.name,
+            senderEmail: values.email,
+            collaborationType: values.collaborationType,
+            purpose: values.collaborationType,
+            subject: values.subject,
+            company: values.company,
+            designation: values.designation,
+            linkedinUrl: values.linkedinUrl,
+            referenceId,
+            verifiedAccountEmail: activeUser.email ?? values.email,
+            message: values.message,
+          });
+          await setDoc(docRef, {
+            ...payload,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+
+          let emailNotificationStatus: ContactEmailNotificationStatus | undefined;
+          try {
+            const notifyRes = await fetch('/api/contact/notify', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idToken}`,
+              },
+              body: JSON.stringify({
+                ...requestBody,
+                referenceId,
+              }),
+            });
+            const notifyData = (await notifyRes.json().catch(() => ({}))) as {
+              emailNotification?: { status?: ContactEmailNotificationStatus };
+            };
+            emailNotificationStatus = notifyData.emailNotification?.status;
+          } catch {
+            emailNotificationStatus = 'failed';
+          }
+
+          return {
+            id: targetDocId,
+            referenceId,
+            identityType: 'google_verified',
+            isVerifiedSender: true,
+            emailNotificationStatus,
+          };
+        } catch (error) {
+          handleFirestoreError(error, OperationType.CREATE, docPath);
+        }
+      }
+
+      throw new Error(
+        data.error || 'Unable to submit your enquiry right now. Please try again shortly.',
+      );
     },
     [],
   );
@@ -1688,6 +1807,25 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         }
 
         await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, docPath);
+      }
+    },
+    [isAdmin],
+  );
+
+  const toggleContactMessageImportant = useCallback(
+    async (messageId: string, isImportant: boolean): Promise<void> => {
+      const currentUser = auth.currentUser;
+      if (!currentUser || !currentUser.emailVerified || !isAdmin) {
+        throw new Error('Only verified administrators can star or prioritize enquiries.');
+      }
+      const docPath = `contact_messages/${messageId}`;
+      try {
+        await updateDoc(doc(db, 'contact_messages', messageId), {
+          isImportant,
+          updatedAt: serverTimestamp(),
+        });
       } catch (error) {
         handleFirestoreError(error, OperationType.UPDATE, docPath);
       }
@@ -1747,6 +1885,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       messagesLoading,
       submitContactMessage,
       updateContactMessageStatus,
+      toggleContactMessageImportant,
       deleteContactMessage,
       workspace,
       refreshWorkspace,
@@ -1792,6 +1931,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       messagesLoading,
       submitContactMessage,
       updateContactMessageStatus,
+      toggleContactMessageImportant,
       deleteContactMessage,
       workspace,
       refreshWorkspace,

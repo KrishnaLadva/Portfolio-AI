@@ -201,53 +201,55 @@
   background-size: 28px 28px;
 }
 
-.paper-card {
-  background-color: var(--portfolio-paper);
-  border: 1px solid var(--portfolio-ink);
-  border-radius: 1rem;
-  box-shadow: 4px 5px 0 var(--portfolio-ink);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
+@layer components {
+  .paper-card {
+    background-color: var(--portfolio-paper);
+    border: 1px solid var(--portfolio-ink);
+    border-radius: 1rem;
+    box-shadow: 4px 5px 0 var(--portfolio-ink);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-.paper-card:hover {
-  box-shadow: 6px 8px 0 var(--portfolio-ink);
-}
+  .paper-card:hover {
+    box-shadow: 6px 8px 0 var(--portfolio-ink);
+  }
 
-.paper-card-soft {
-  background-color: var(--portfolio-cream);
-  border: 1px solid var(--portfolio-ink);
-  border-radius: 1rem;
-  box-shadow: 3px 4px 0 var(--portfolio-ink);
-}
+  .paper-card-soft {
+    background-color: var(--portfolio-cream);
+    border: 1px solid var(--portfolio-ink);
+    border-radius: 1rem;
+    box-shadow: 3px 4px 0 var(--portfolio-ink);
+  }
 
-.paper-btn-primary {
-  background-color: var(--portfolio-ink);
-  color: var(--portfolio-cream);
-  border: 1px solid var(--portfolio-ink);
-  border-radius: 0.5rem;
-  box-shadow: 3px 3px 0 var(--portfolio-rose);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease;
-}
+  .paper-btn-primary {
+    background-color: var(--portfolio-ink);
+    color: var(--portfolio-cream);
+    border: 1px solid var(--portfolio-ink);
+    border-radius: 0.5rem;
+    box-shadow: 3px 3px 0 var(--portfolio-rose);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease;
+  }
 
-.paper-btn-primary:hover {
-  background-color: var(--portfolio-rose);
-  box-shadow: 4px 4px 0 var(--portfolio-ink);
-  transform: translate(-1px, -1px);
-}
+  .paper-btn-primary:hover {
+    background-color: var(--portfolio-rose);
+    box-shadow: 4px 4px 0 var(--portfolio-ink);
+    transform: translate(-1px, -1px);
+  }
 
-.paper-btn-secondary {
-  background-color: var(--portfolio-cream);
-  color: var(--portfolio-ink);
-  border: 1px solid var(--portfolio-ink);
-  border-radius: 0.5rem;
-  box-shadow: 3px 3px 0 var(--portfolio-ink);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease;
-}
+  .paper-btn-secondary {
+    background-color: var(--portfolio-cream);
+    color: var(--portfolio-ink);
+    border: 1px solid var(--portfolio-ink);
+    border-radius: 0.5rem;
+    box-shadow: 3px 3px 0 var(--portfolio-ink);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease;
+  }
 
-.paper-btn-secondary:hover {
-  background-color: var(--portfolio-butter);
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--portfolio-ink);
+  .paper-btn-secondary:hover {
+    background-color: var(--portfolio-butter);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--portfolio-ink);
+  }
 }
 
 .washi-tape {
@@ -323,6 +325,14 @@
   background-color: var(--portfolio-cream);
 }
 
+#recently-learned {
+  background-color: var(--portfolio-peach);
+}
+
+#github-activity {
+  background-color: var(--portfolio-lilac);
+}
+
 #ai-lab {
   background-color: var(--portfolio-butter);
 }
@@ -343,7 +353,7 @@
   background-color: var(--portfolio-pink);
 }
 
-:is(#portfolio, #moodboard, #carousel-deck, #about, #skills, #experience, #learning-journey, #ai-lab, #blog, #resume, #social, #contact) h2 {
+:is(#portfolio, #moodboard, #carousel-deck, #about, #skills, #experience, #learning-journey, #recently-learned, #github-activity, #ai-lab, #blog, #resume, #social, #contact) h2 {
   color: var(--portfolio-ink);
   font-size: clamp(2rem, 4vw, 3.6rem);
   line-height: 1.02;

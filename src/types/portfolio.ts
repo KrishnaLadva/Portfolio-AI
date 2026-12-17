@@ -108,6 +108,16 @@ export interface LearningJourneyMilestone {
   codePreview: string;
 }
 
+export interface RecentlyLearnedNote {
+  id: string;
+  sticker: string;
+  handwrittenTag: string;
+  title: string;
+  takeaway: string;
+  noteColor: 'butter' | 'pink' | 'lilac' | 'cream';
+  projectLink?: string;
+}
+
 export interface ExperienceItem {
   id: string;
   role: string;
@@ -137,13 +147,22 @@ export interface ChatMessage {
 export interface ContactFormValues {
   name: string;
   email: string;
+  company: string;
+  designation: string;
+  linkedinUrl: string;
   collaborationType: string;
+  subject: string;
   message: string;
 }
 
 export interface ContactFormErrors {
   name?: string;
   email?: string;
+  company?: string;
+  designation?: string;
+  linkedinUrl?: string;
   collaborationType?: string;
+  subject?: string;
   message?: string;
 }
+
