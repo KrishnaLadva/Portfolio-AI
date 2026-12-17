@@ -1,34 +1,22 @@
-# KL Studio — Krishna Ladva’s AI & Software Development Portfolio
+# KL Studio · Krishna Ladva
 
-[Explore KL Studio](https://kl-studio.onrender.com/) · [LinkedIn](https://www.linkedin.com/in/krishnaladva09/) · [Instagram @ladva_2509](https://www.instagram.com/ladva_2509/) · [GitHub](https://github.com/KrishnaLadva)
+[Visit the portfolio](https://kl-studio.onrender.com/) · [LinkedIn](https://www.linkedin.com/in/krishnaladva09/) · [GitHub](https://github.com/KrishnaLadva) · [Instagram](https://www.instagram.com/ladva_2509/)
 
-I’m Krishna Ladva, a BCA graduate working toward a career in AI software engineering. I’m currently building a clinic queue manager and a calendar for everyday planning. KL Studio is where I share those projects, the decisions behind them, and what I’m learning about AI and cloud development.
+I’m Krishna, a BCA graduate focused on AI and software development. KL Studio is where I share my projects, explain technical decisions, and document what I’m learning.
 
-My earlier work in digital marketing taught me to think about who will use a product and how to explain it clearly. You’ll find that work in the creative experience section.
+## Explore the work
 
-## Projects
+- **ClinicQueue** — I’m building a way for patients to check their place in a clinic queue.
+- **LifeGrid** — I’m developing a calendar that brings birthdays, tasks, and project deadlines into one view.
+- **[NextAura](https://github.com/KrishnaLadva/NextAura-Fashion)** — A MERN e-commerce project covering product discovery, checkout, and store administration.
 
-| Project | What I’m building or exploring |
-| --- | --- |
-| **ClinicQueue** · In development | A clinic queue manager where patients can follow their token status and staff can manage the waiting list. |
-| **LifeGrid** · In development | A calendar that brings family birthdays, tasks, and project deadlines into one view. |
-| **PortfolioAI** · This repository | A portfolio with Gemini-powered project discovery, a profile dashboard, and public portfolio pages. |
-| **[NextAura](https://github.com/KrishnaLadva/NextAura-Fashion)** | An academic MERN e-commerce project covering product discovery, shopping carts, checkout, and store administration. |
-| **[Pier-25](https://github.com/KrishnaLadva/pier-25)** | A restaurant app prototype exploring menu discovery, reservations, ordering, and AI-assisted guest support. |
+The portfolio itself runs on React, TypeScript, and Tailwind CSS. An Express server connects the portfolio assistant to Gemini. Firebase Authentication handles sign-in, and Cloud Firestore stores portfolio data.
 
-## Explore the portfolio
-
-Browse the project gallery, open a case study, or ask the portfolio assistant **“Which projects use AI, and what does AI do in each one?”** The learning timeline and blog document my progress. The visual diary, presentation carousel, and downloadable résumé round out the portfolio.
-
-## How it works
-
-- **Interface** — React, TypeScript, Tailwind CSS, and Motion power a responsive scrapbook layout with editorial typography and interactive project cards.
-- **AI** — An Express server handles Gemini requests for portfolio questions, search, and project discovery. The Gemini API key stays on the server.
-- **Accounts and data** — Firebase Authentication handles sign-in. Cloud Firestore stores portfolio data, with access controlled by Firestore security rules.
+Try asking **PortfolioAI** “Which projects use AI, and what does AI do in each one?”
 
 ## Run locally
 
-Install Node.js and Bun, then clone the repository and install dependencies.
+With Node.js and Bun installed, clone the repository and install dependencies.
 
 ```sh
 git clone https://github.com/KrishnaLadva/Portfolio-AI.git
@@ -36,25 +24,10 @@ cd Portfolio-AI
 bun install
 ```
 
-Create a local `.env` file in the project root. Use the web app configuration from a single Firebase project you control.
+Copy [`.env.example`](.env.example) to `.env` in the project root.
 
-```dotenv
-GEMINI_API_KEY=
-VITE_FIREBASE_API_KEY=
-VITE_FIREBASE_AUTH_DOMAIN=
-VITE_FIREBASE_PROJECT_ID=
-VITE_FIREBASE_STORAGE_BUCKET=
-VITE_FIREBASE_MESSAGING_SENDER_ID=
-VITE_FIREBASE_APP_ID=
-VITE_FIREBASE_DATABASE_ID=(default)
-```
+1. Use one Firebase web app’s configuration for all `VITE_FIREBASE_*` values. For the default Firestore database, set `VITE_FIREBASE_DATABASE_ID=(default)`.
+2. For sign-in, enable Google and Email/Password in Firebase Authentication and authorize `localhost`. Review [firestore.rules](firestore.rules) before deploying the rules to your project.
+3. Set `GEMINI_API_KEY` for the assistant. Keep server secrets out of `VITE_*` variables and never commit `.env`.
 
-Keep `.env` out of version control. Vite exposes `VITE_` values to the browser, so keep private credentials such as `GEMINI_API_KEY` outside that prefix.
-
-For account features, enable Google and email/password sign-in, authorize your development hostname in Firebase Authentication, and configure Firestore with the project's security rules.
-
-```sh
-bun run dev
-```
-
-Open the address printed by the server. The default port is `3000`. Run `bun run lint` for TypeScript checks and `bun run build` to create the production frontend.
+Run `bun run dev` and open [localhost:3000](http://localhost:3000). Use `bun run lint` to check TypeScript and `bun run build` to build the frontend.
