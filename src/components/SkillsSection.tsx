@@ -1,6 +1,6 @@
 import { MotionConfig, motion } from 'motion/react';
 import { SKILL_CATEGORIES } from '../data/portfolioData';
-import type { ProfileData } from '../types/portfolio';
+import type { ProfileData, SkillLevelLabel } from '../types/portfolio';
 
 interface SkillsSectionProps {
   profile: ProfileData;
@@ -9,8 +9,22 @@ interface SkillsSectionProps {
 const FOLDER_ACCENTS = [
   { bg: 'bg-[#ded5ff]', tape: 'washi-strip' },
   { bg: 'bg-[#fff19e]', tape: 'washi-strip-peach' },
-  { bg: 'bg-[#f6b7cb]', tape: 'washi-strip-lilac' },
+  { bg: 'bg-[#ffdfcc]', tape: 'washi-strip-lilac' },
+  { bg: 'bg-[#f6b7cb]', tape: 'washi-strip' },
 ];
+
+function getLevelBadgeStyle(level: SkillLevelLabel): string {
+  switch (level) {
+    case 'Practical Experience':
+      return 'bg-[#ded5ff] text-[#29212b]';
+    case 'Foundational Knowledge':
+      return 'bg-[#fff19e] text-[#29212b]';
+    case 'Currently Learning':
+      return 'bg-[#29212b] text-[#fff19e]';
+    case 'Previous Experience':
+      return 'bg-[#ffdfcc] text-[#524656]';
+  }
+}
 
 export default function SkillsSection({ profile }: SkillsSectionProps) {
   return (
@@ -23,14 +37,14 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
               <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
-                capabilities &amp; foundations
+                capabilities &amp; learning stack
               </p>
               <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl">
-                Skills Across Marketing, Content &amp; Code
+                Skills Across AI, Development &amp; Creativity
               </h2>
               <p className="mt-3 text-base text-[#524656]">
-                Organized strictly around the technical and digital marketing capabilities listed on
-                my resume and applied in my BCA academic build.
+                A transparent overview distinguishing hands-on project practice, foundational
+                knowledge, active learning areas, and previous marketing capabilities.
               </p>
             </div>
 
@@ -56,8 +70,8 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
             </div>
           </div>
 
-          {/* Paper-Craft Folder Cards */}
-          <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+          {/* 4 Paper-Craft Folder Cards in balanced 2x2 grid */}
+          <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2">
             {SKILL_CATEGORIES.map((group, idx) => {
               const accent = FOLDER_ACCENTS[idx % FOLDER_ACCENTS.length];
               return (
@@ -92,9 +106,19 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
                   <div className="flex-1 bg-white p-6">
                     <dl className="space-y-4">
                       {group.skills.map((skill) => (
-                        <div key={skill.name}>
-                          <dt className="text-sm font-semibold text-[#29212b]">{skill.name}</dt>
-                          <dd className="mt-0.5 text-xs leading-relaxed text-[#524656]">
+                        <div
+                          key={skill.name}
+                          className="border-b border-[#29212b]/10 pb-3 last:border-b-0 last:pb-0"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <dt className="text-sm font-semibold text-[#29212b]">{skill.name}</dt>
+                            <span
+                              className={`inline-flex items-center rounded-sm border border-[#29212b]/40 px-2 py-0.5 font-mono text-[10px] font-semibold ${getLevelBadgeStyle(skill.level)}`}
+                            >
+                              {skill.level}
+                            </span>
+                          </div>
+                          <dd className="mt-1 text-xs leading-relaxed text-[#524656]">
                             {skill.context}
                           </dd>
                         </div>
@@ -106,11 +130,11 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
             })}
           </div>
 
-          {/* Live editable resume skill inventory line with warm yellow grid accent */}
+          {/* Live editable skill inventory strip */}
           <div className="paper-card mt-9 flex flex-col gap-4 bg-[#fff19e] p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
-                Resume Skill Inventory
+                Core Technical Stack &amp; Focus Inventory
               </p>
               <p className="mt-1.5 text-sm font-medium leading-relaxed text-[#29212b]">
                 {profile.technicalSkills.join(' · ')}

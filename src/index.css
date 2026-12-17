@@ -315,28 +315,53 @@
   background-color: var(--portfolio-cream);
 }
 
-#ai-lab {
+#experience {
   background-color: var(--portfolio-lilac);
 }
 
-#blog {
+#learning-journey {
+  background-color: var(--portfolio-cream);
+}
+
+#ai-lab {
   background-color: var(--portfolio-butter);
+}
+
+#blog {
+  background-color: var(--portfolio-peach);
 }
 
 #resume {
   background-color: var(--portfolio-cream);
 }
 
+#social {
+  background-color: var(--portfolio-lilac);
+}
+
 #contact {
   background-color: var(--portfolio-pink);
 }
 
-:is(#portfolio, #moodboard, #carousel-deck, #about, #skills, #ai-lab, #blog, #resume, #contact) h2 {
+:is(#portfolio, #moodboard, #carousel-deck, #about, #skills, #experience, #learning-journey, #ai-lab, #blog, #resume, #social, #contact) h2 {
   color: var(--portfolio-ink);
   font-size: clamp(2rem, 4vw, 3.6rem);
   line-height: 1.02;
   letter-spacing: -0.045em;
   text-wrap: balance;
+}
+
+@keyframes socialIconFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.social-icon-float {
+  animation: socialIconFloat 4.2s ease-in-out infinite;
 }
 
 #about h2,
@@ -370,7 +395,8 @@ img[alt="Pier 25 mobile homepage with its menu, table booking, and courtyard pho
   html {
     scroll-behavior: auto;
   }
-  .animate-editorial-marquee {
+  .animate-editorial-marquee,
+  .social-icon-float {
     animation: none !important;
   }
   .cover-print::after {

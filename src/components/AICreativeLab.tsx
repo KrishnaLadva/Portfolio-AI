@@ -12,10 +12,10 @@ interface AICreativeLabProps {
 }
 
 const ROLE_OPTIONS = [
-  'Digital Marketing Intern',
-  'Social Media & Content Intern',
-  'SEO & Copywriting Fresher',
-  'Frontend + Marketing Hybrid',
+  'Aspiring AI Software Engineer',
+  'Junior Software / Full-Stack Developer',
+  'AI Application Developer (Gemini & Python)',
+  'Frontend Developer with Product Instincts',
 ];
 
 interface DiscoveryBrief {
@@ -78,14 +78,14 @@ export default function AICreativeLab({
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
-                ai creative lab
+                ai engineering &amp; workflow lab
               </p>
               <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl">
-                How I Pair AI Tools With Human Craft
+                How I Build With AI &amp; Software
               </h2>
               <p className="mt-3 max-w-2xl text-base text-[#524656]">
-                I integrate ChatGPT and Canva AI across research, SEO planning, visual prototyping,
-                and React web builds—always refining outputs with human editorial clarity.
+                I combine the Gemini API, structured prompt engineering, TypeScript, and React with
+                clean UX instincts—always verifying edge cases, schemas, and security boundaries.
               </p>
             </div>
           </div>

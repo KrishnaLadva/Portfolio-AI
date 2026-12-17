@@ -35,6 +35,7 @@ import {
   handleFirestoreError,
   logFirestoreError,
   reloadCurrentAuthUser,
+  resolvedFirebaseConfig,
   sendPasswordResetForEmail,
   sendVerificationEmailToCurrentUser,
   signInWithEmailPassword,
@@ -255,8 +256,13 @@ function getFriendlyAuthError(error: unknown): string {
       return 'Google sign-in was cancelled before finishing.';
     case 'auth/popup-blocked':
       return 'Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.';
-    case 'auth/unauthorized-domain':
-      return 'This domain needs to be authorized in Firebase Auth → Settings → Authorized domains.';
+    case 'auth/unauthorized-domain': {
+      const currentHost =
+        typeof window !== 'undefined' && window.location?.hostname
+          ? window.location.hostname
+          : 'this domain';
+      return `Hostname "${currentHost}" is not in Firebase Authentication → Settings → Authorized domains for project "${resolvedFirebaseConfig.projectId}". Add "${currentHost}" in Firebase Console and try again.`;
+    }
     case 'auth/operation-not-allowed':
       return 'Email/Password sign-in must be enabled in Firebase Console → Authentication → Sign-in method.';
     case 'auth/email-already-in-use':

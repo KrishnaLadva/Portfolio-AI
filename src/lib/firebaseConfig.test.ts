@@ -44,6 +44,44 @@ test('resolveFirebaseConfigurationFromEnv honors custom VITE_FIREBASE_* env and 
   assert.match(result.diagnostics.configWarnings[0], /Google Analytics Measurement ID/);
 });
 
+test('resolveFirebaseConfigurationFromEnv normalizes "Default" DB ID and rejects partial fallback or project mismatches', () => {
+  const normalizedDefault = resolveFirebaseConfigurationFromEnv({
+    VITE_FIREBASE_API_KEY: 'AIzaTestKey123',
+    VITE_FIREBASE_AUTH_DOMAIN: 'portfolioai-e12a6.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
+    VITE_FIREBASE_STORAGE_BUCKET: 'portfolioai-e12a6.firebasestorage.app',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: '716204662971',
+    VITE_FIREBASE_APP_ID: '1:716204662971:web:986ab6a13ce0d335ce099e',
+    VITE_FIREBASE_DATABASE_ID: 'Default',
+  });
+  assert.equal(normalizedDefault.diagnostics.isValid, true);
+  assert.equal(normalizedDefault.config.firestoreDatabaseId, '(default)');
+  assert.equal(normalizedDefault.diagnostics.configWarnings.length, 1);
+  assert.match(normalizedDefault.diagnostics.configWarnings[0], /normalized to "\(default\)"/);
+
+  // Partial env vars must never fall back to balmy-figure-h40px
+  const partialEnv = resolveFirebaseConfigurationFromEnv({
+    VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
+  });
+  assert.equal(partialEnv.diagnostics.configSource, 'mixed');
+  assert.equal(partialEnv.diagnostics.isValid, false);
+  assert.equal(partialEnv.config.authDomain, '');
+  assert.equal(partialEnv.config.firestoreDatabaseId, '(default)');
+
+  // Mismatched authDomain across projects must fail validation
+  const mismatchedProject = resolveFirebaseConfigurationFromEnv({
+    VITE_FIREBASE_API_KEY: 'AIzaTestKey123',
+    VITE_FIREBASE_AUTH_DOMAIN: 'balmy-figure-h40px.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
+    VITE_FIREBASE_STORAGE_BUCKET: 'portfolioai-e12a6.firebasestorage.app',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: '716204662971',
+    VITE_FIREBASE_APP_ID: '1:716204662971:web:986ab6a13ce0d335ce099e',
+    VITE_FIREBASE_DATABASE_ID: '(default)',
+  });
+  assert.equal(mismatchedProject.diagnostics.isValid, false);
+  assert.ok(mismatchedProject.diagnostics.configErrors.some((e) => e.includes('does not match projectId')));
+});
+
 test('testConnection reaches Cloud Firestore without offline or config failure', async () => {
   const report = await testConnection();
   assert.equal(report.reachable, true, `Expected reachable Firestore, got: ${report.message}`);

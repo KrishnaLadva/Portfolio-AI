@@ -1,5 +1,8 @@
 export type ProjectCategory =
   | 'All'
+  | 'AI & Cloud Apps'
+  | 'Full-Stack Web'
+  | 'In Development'
   | 'Instagram Creatives'
   | 'Social Media Campaigns'
   | 'SEO Projects'
@@ -9,6 +12,14 @@ export type ProjectCategory =
   | 'Marketing Research';
 
 export type ProjectNature = 'Academic Project' | 'Concept Study' | 'Self-Initiated Board';
+
+export type ProjectSectionGroup = 'development' | 'creative-marketing';
+
+export type SkillLevelLabel =
+  | 'Practical Experience'
+  | 'Foundational Knowledge'
+  | 'Currently Learning'
+  | 'Previous Experience';
 
 export interface ProfileEducation {
   degree: string;
@@ -44,6 +55,7 @@ export interface SkillCategoryGroup {
   subtitle: string;
   skills: {
     name: string;
+    level: SkillLevelLabel;
     context: string;
   }[];
 }
@@ -60,6 +72,8 @@ export interface PortfolioProject {
   title: string;
   category: Exclude<ProjectCategory, 'All'>;
   nature: ProjectNature;
+  sectionGroup: ProjectSectionGroup;
+  statusBadge?: 'In Development' | 'GitHub Project' | 'Academic Build' | 'Creative Archive';
   proofStatus: string;
   aspectClass: 'aspect-[16/9]' | 'aspect-[3/4]' | 'aspect-[4/3]' | 'aspect-square';
   imageUrl: string;
@@ -82,6 +96,26 @@ export interface PortfolioProject {
   learnings: string;
   finalOutcome: string;
   tags: string[];
+}
+
+export interface LearningJourneyMilestone {
+  id: string;
+  step: string;
+  topic: string;
+  status: 'Active Practice' | 'Currently Learning' | 'Hands-on Builds';
+  summary: string;
+  focusAreas: string[];
+  codePreview: string;
+}
+
+export interface ExperienceItem {
+  id: string;
+  role: string;
+  contextLabel: string;
+  periodLabel: string;
+  summary: string;
+  responsibilities: string[];
+  transferableStrengths: string[];
 }
 
 export interface AILabWorkflow {

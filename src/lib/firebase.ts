@@ -80,6 +80,32 @@ export function isMeasurementIdMistakenForDatabaseId(value: string): boolean {
   return /^G-[A-Z0-9]+$/i.test(value.trim());
 }
 
+export function normalizeFirestoreDatabaseId(rawValue: string): {
+  value: string;
+  warning: string | null;
+} {
+  const trimmed = rawValue.trim().replace(/^["']|["']$/g, '').trim();
+  if (!trimmed) {
+    return { value: '(default)', warning: null };
+  }
+  if (isMeasurementIdMistakenForDatabaseId(trimmed)) {
+    return {
+      value: '(default)',
+      warning: `VITE_FIREBASE_DATABASE_ID ("${trimmed}") looks like a Google Analytics Measurement ID (G-...), not a Firestore database ID. Using "(default)".`,
+    };
+  }
+  if (/^\(?default\)?$/i.test(trimmed)) {
+    return {
+      value: '(default)',
+      warning:
+        trimmed === '(default)'
+          ? null
+          : `VITE_FIREBASE_DATABASE_ID ("${trimmed}") normalized to "(default)".`,
+    };
+  }
+  return { value: trimmed, warning: null };
+}
+
 export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportMetaEnv()): {
   config: {
     apiKey: string;
@@ -129,18 +155,21 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
     presentEnvKeys.push(databaseIdRes.matchedKey);
   }
 
-  const isCustomEnvProject =
-    Boolean(projectIdRes.value) && projectIdRes.value !== bundledConfig.projectId;
+  const hasAnyEnvConfig =
+    Boolean(apiKeyRes.value) ||
+    Boolean(authDomainRes.value) ||
+    Boolean(projectIdRes.value) ||
+    Boolean(storageBucketRes.value) ||
+    Boolean(messagingSenderIdRes.value) ||
+    Boolean(appIdRes.value);
 
-  let resolvedDatabaseId = databaseIdRes.value;
-  if (resolvedDatabaseId && isMeasurementIdMistakenForDatabaseId(resolvedDatabaseId)) {
-    configWarnings.push(
-      `VITE_FIREBASE_DATABASE_ID ("${resolvedDatabaseId}") looks like a Google Analytics Measurement ID (G-...), not a Firestore database ID. Falling back to "(default)".`,
-    );
-    resolvedDatabaseId = '';
+  const dbNormalization = normalizeFirestoreDatabaseId(databaseIdRes.value);
+  if (dbNormalization.warning) {
+    configWarnings.push(dbNormalization.warning);
   }
 
-  const config = isCustomEnvProject
+  // Never mix partial VITE_FIREBASE_* values with firebase-applet-config.json (balmy-figure-h40px).
+  const config = hasAnyEnvConfig
     ? {
         apiKey: apiKeyRes.value,
         authDomain: authDomainRes.value,
@@ -148,16 +177,17 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
         storageBucket: storageBucketRes.value,
         messagingSenderId: messagingSenderIdRes.value,
         appId: appIdRes.value,
-        firestoreDatabaseId: resolvedDatabaseId || '(default)',
+        firestoreDatabaseId: dbNormalization.value,
       }
     : {
-        apiKey: apiKeyRes.value || bundledConfig.apiKey || '',
-        authDomain: authDomainRes.value || bundledConfig.authDomain || '',
-        projectId: projectIdRes.value || bundledConfig.projectId || '',
-        storageBucket: storageBucketRes.value || bundledConfig.storageBucket || '',
-        messagingSenderId: messagingSenderIdRes.value || bundledConfig.messagingSenderId || '',
-        appId: appIdRes.value || bundledConfig.appId || '',
-        firestoreDatabaseId: resolvedDatabaseId || bundledConfig.firestoreDatabaseId || '(default)',
+        apiKey: bundledConfig.apiKey || '',
+        authDomain: bundledConfig.authDomain || '',
+        projectId: bundledConfig.projectId || '',
+        storageBucket: bundledConfig.storageBucket || '',
+        messagingSenderId: bundledConfig.messagingSenderId || '',
+        appId: bundledConfig.appId || '',
+        firestoreDatabaseId:
+          databaseIdRes.value ? dbNormalization.value : bundledConfig.firestoreDatabaseId || '(default)',
       };
 
   if (!config.apiKey) configErrors.push('Missing Firebase apiKey (VITE_FIREBASE_API_KEY).');
@@ -168,14 +198,38 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
     configErrors.push('Missing Firestore databaseId (VITE_FIREBASE_DATABASE_ID).');
   }
 
+  if (
+    config.projectId &&
+    config.authDomain.endsWith('.firebaseapp.com') &&
+    config.authDomain !== `${config.projectId}.firebaseapp.com`
+  ) {
+    configErrors.push(
+      `Firebase authDomain ("${config.authDomain}") does not match projectId ("${config.projectId}").`,
+    );
+  }
+
+  if (
+    config.projectId &&
+    config.storageBucket.endsWith('.firebasestorage.app') &&
+    config.storageBucket !== `${config.projectId}.firebasestorage.app`
+  ) {
+    configErrors.push(
+      `Firebase storageBucket ("${config.storageBucket}") does not match projectId ("${config.projectId}").`,
+    );
+  }
+
   let configSource: FirebaseConfigSource = 'applet-config-fallback';
   const requiredPresentCount = REQUIRED_VITE_FIREBASE_KEYS.filter((key) =>
     presentEnvKeys.includes(key),
   ).length;
   if (requiredPresentCount === REQUIRED_VITE_FIREBASE_KEYS.length) {
     configSource = 'env';
-  } else if (presentEnvKeys.length > 0) {
+  } else if (hasAnyEnvConfig) {
     configSource = 'mixed';
+  } else if (typeof window !== 'undefined' && config.projectId === 'balmy-figure-h40px') {
+    configWarnings.push(
+      'VITE_FIREBASE_* environment variables are absent; currently falling back to firebase-applet-config.json (balmy-figure-h40px).',
+    );
   }
 
   return {

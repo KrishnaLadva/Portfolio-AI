@@ -22,21 +22,25 @@ interface PortfolioBoardProps {
   onSelectProject: (project: PortfolioProject) => void;
 }
 
-const selectedTitles = new Set([
-  'NextAura — Ethnic Fashion E-commerce Website',
-  'Monthly Reflection — Pixel Avatar Instagram Visual',
-  'Great Lighting = Great Ideas — AI & Workspace Study',
-  'The Chai Story — Audience Insights & Cultural Hooks',
-  'Relatable Reels & Chai Visual Storytelling',
-]);
-
-
 const DISCOVERY_PROMPTS = [
-  'E-commerce & MERN',
-  'Instagram & Canva',
-  'SEO & Keywords',
-  'AI Prompts & Strategy',
+  'ClinicQueue & LifeGrid',
+  'Gemini AI & Cloud',
+  'Full-Stack Web',
+  'In Development',
 ];
+
+function getStatusBadgeClass(statusBadge?: PortfolioProject['statusBadge']): string {
+  switch (statusBadge) {
+    case 'In Development':
+      return 'bg-[#fff19e] text-[#29212b]';
+    case 'GitHub Project':
+      return 'bg-[#ded5ff] text-[#29212b]';
+    case 'Academic Build':
+      return 'bg-[#ffdfcc] text-[#29212b]';
+    default:
+      return 'bg-[#fffaf0] text-[#524656]';
+  }
+}
 
 export default function PortfolioBoard({
   projects: allProjects,
@@ -45,7 +49,7 @@ export default function PortfolioBoard({
   onOpenSavedBoard,
   onSelectProject,
 }: PortfolioBoardProps) {
-  const projects = allProjects.filter(project => selectedTitles.has(project.title) || project.id.startsWith('github-'));
+  const projects = allProjects.filter((project) => project.sectionGroup === 'development');
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [savedOnly, setSavedOnly] = useState(false);
   const [viewMode, setViewMode] = useState<'masonry' | 'index'>('masonry');
@@ -115,6 +119,15 @@ export default function PortfolioBoard({
 
   function handleQuickPrompt(prompt: string) {
     setHasFiltered(true);
+    if (prompt === 'In Development') {
+      setSearchQuery('');
+      setAiRankedIds(null);
+      setAiNote('');
+      setAiError('');
+      setActiveCategory('In Development');
+      setSavedOnly(false);
+      return;
+    }
     setSearchQuery(prompt);
     setActiveCategory('All');
     setSavedOnly(false);
@@ -130,14 +143,14 @@ export default function PortfolioBoard({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
-              creative portfolio pinboard
+              software engineering · ai &amp; full-stack
             </p>
             <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl [text-wrap:balance]">
-              Curated Builds, Visual Studies &amp; Strategy Pins
+              Software Engineering, AI &amp; Full-Stack Builds
             </h2>
             <p className="mt-3 max-w-2xl text-base text-[#524656]">
-              Explore my creative studies and GitHub builds. Select a pin to see the project details
-              or bookmark favorites into your board.
+              Practical applications, AI experiments, and cloud-connected projects I am building—with
+              ongoing systems clearly labeled In Development.
             </p>
           </div>
 
@@ -151,7 +164,7 @@ export default function PortfolioBoard({
             <div className="flex items-center gap-2 rounded-xl border border-[#29212b] bg-[#fffaf0] p-1.5 shadow-[3px_4px_0_#29212b] focus-within:bg-white">
               <Search className="ml-2.5 h-4 w-4 shrink-0 text-[#524656]" aria-hidden="true" />
               <label htmlFor="portfolio-search-input" className="sr-only">
-                Search portfolio boards
+                Search development projects
               </label>
               <input
                 id="portfolio-search-input"
@@ -165,7 +178,7 @@ export default function PortfolioBoard({
                     setAiError('');
                   }
                 }}
-                placeholder="Search skills, Canva, MERN, SEO..."
+                placeholder="Search Python, ClinicQueue, LifeGrid, Gemini, React..."
                 className="w-full bg-transparent px-2 py-2 text-sm text-[#29212b] placeholder:text-[#524656]/80 focus:outline-none"
               />
               {searchQuery && (
@@ -229,12 +242,19 @@ export default function PortfolioBoard({
         <div className="mt-8 flex flex-col gap-3 border-b border-[#29212b]/20 pb-5 lg:flex-row lg:items-center lg:justify-between">
           <div
             role="tablist"
-            aria-label="Filter portfolio by category"
+            aria-label="Filter development projects by category"
             className="flex flex-wrap items-center gap-2"
           >
-            {PORTFOLIO_CATEGORIES.filter(
-              (category) => category === 'All' || projects.some((project) => project.category === category),
-            ).map((category) => {
+            {PORTFOLIO_CATEGORIES.filter((category) => {
+              if (category === 'All') return true;
+              if (category === 'In Development') {
+                return projects.some(
+                  (project) =>
+                    project.statusBadge === 'In Development' || project.category === 'In Development',
+                );
+              }
+              return projects.some((project) => project.category === category);
+            }).map((category) => {
               const isActive = activeCategory === category && !savedOnly;
               return (
                 <button
@@ -274,7 +294,7 @@ export default function PortfolioBoard({
               }`}
             >
               <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="tabular-nums">Saved Work ({savedProjectCount})</span>
+              <span className="tabular-nums">Saved Projects ({savedProjectCount})</span>
             </button>
 
             <button
@@ -302,7 +322,7 @@ export default function PortfolioBoard({
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Masonry</span>
+                <span className="hidden sm:inline">Grid</span>
               </button>
               <button
                 type="button"
@@ -322,7 +342,7 @@ export default function PortfolioBoard({
           </div>
         </div>
 
-        {/* Pinterest-Inspired Paper-Craft Masonry Grid OR Editorial Index */}
+        {/* Development Project Pinboard Grid OR Editorial Index */}
         <MotionConfig reducedMotion="user">
           <AnimatePresence mode="wait">
             {visibleProjects.length > 0 ? (
@@ -333,7 +353,7 @@ export default function PortfolioBoard({
                   initial={{ opacity: 0.98 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                  className="mt-9 columns-1 gap-6 space-y-6 md:columns-2 lg:columns-3"
+                  className="mt-9 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
                 >
                   {visibleProjects.map((project, idx) => {
                     const isBroken = brokenImages[project.id];
@@ -344,7 +364,10 @@ export default function PortfolioBoard({
                         : idx % 3 === 1
                           ? 'washi-strip-peach'
                           : 'washi-strip-lilac';
-                    const cardTilt = idx % 2 === 0 ? 'hover:rotate-0 -rotate-[0.45deg]' : 'hover:rotate-0 rotate-[0.45deg]';
+                    const cardTilt =
+                      idx % 2 === 0
+                        ? 'hover:rotate-0 -rotate-[0.45deg]'
+                        : 'hover:rotate-0 rotate-[0.45deg]';
                     return (
                       <motion.article
                         key={project.id}
@@ -358,15 +381,21 @@ export default function PortfolioBoard({
                           delay: Math.min(idx * 0.045, 0.24),
                           ease: [0.22, 1, 0.36, 1],
                         }}
-                        className={`paper-card group relative break-inside-avoid p-3 mt-2 ${cardTilt}`}
+                        className={`paper-card group relative flex flex-col justify-between p-3 mt-2 ${cardTilt}`}
                       >
-                        {/* Washi-tape paper craft tab */}
                         <span
                           aria-hidden="true"
                           className={`${tapeClass} pointer-events-none absolute -top-2.5 left-1/2 z-10 h-5 w-20 -translate-x-1/2 -rotate-2 rounded-xs`}
                         />
 
-                        {/* Pinterest Save Pin Floating Affordance */}
+                        {project.statusBadge && (
+                          <span
+                            className={`absolute top-5 left-5 z-20 inline-flex items-center rounded-md border border-[#29212b] px-2.5 py-1 font-mono text-[11px] font-semibold shadow-[2px_2px_0_#29212b] ${getStatusBadgeClass(project.statusBadge)}`}
+                          >
+                            {project.statusBadge}
+                          </span>
+                        )}
+
                         <button
                           type="button"
                           onClick={(e) => {
@@ -392,11 +421,9 @@ export default function PortfolioBoard({
                           type="button"
                           onClick={() => onSelectProject(project)}
                           aria-label={`View project: ${project.title}`}
-                          className="block w-full text-left focus:outline-none"
+                          className="flex flex-1 flex-col text-left focus:outline-none"
                         >
-                          <div
-                            className={`relative w-full overflow-hidden rounded-xl border border-[#29212b]/25 bg-[#fffaf0] ${project.aspectClass}`}
-                          >
+                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#29212b]/25 bg-[#fffaf0]">
                             {!isBroken ? (
                               <>
                                 <img
@@ -433,10 +460,9 @@ export default function PortfolioBoard({
                               </div>
                             )}
 
-                            {/* Subtle hover scrim */}
                             <div className="pointer-events-none absolute inset-0 flex items-end justify-between bg-gradient-to-t from-[#29212b]/75 via-[#29212b]/15 to-transparent p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
                               <span className="text-xs font-semibold text-[#fffaf0]">
-                                View Case Breakdown
+                                Inspect Architecture &amp; Brief
                               </span>
                               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#29212b] bg-[#fff19e] text-[#29212b]">
                                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -444,27 +470,31 @@ export default function PortfolioBoard({
                             </div>
                           </div>
 
-                          <div className="px-2 pt-4 pb-1.5">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#524656]">
-                              <span className="font-semibold text-[#7e2853]">{project.category}</span>
-                              <span aria-hidden="true">·</span>
-                              <span>{project.nature}</span>
+                          <div className="flex flex-1 flex-col justify-between px-2 pt-4 pb-1.5">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#524656]">
+                                <span className="font-semibold text-[#7e2853]">
+                                  {project.category}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{project.nature}</span>
+                              </div>
+
+                              <p className="mt-1.5 font-mono text-[11px] font-medium text-[#524656]">
+                                {project.proofStatus}
+                              </p>
+
+                              <h3 className="mt-1.5 font-editorial text-xl font-semibold leading-snug text-[#29212b] group-hover:text-[#7e2853]">
+                                {project.title}
+                              </h3>
+
+                              <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#524656]">
+                                {project.shortDescription}
+                              </p>
                             </div>
 
-                            <p className="mt-1.5 font-mono text-[11px] font-medium text-[#524656]">
-                              {project.proofStatus}
-                            </p>
-
-                            <h3 className="mt-1.5 font-editorial text-xl font-semibold leading-snug text-[#29212b] group-hover:text-[#7e2853]">
-                              {project.title}
-                            </h3>
-
-                            <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#524656]">
-                              {project.shortDescription}
-                            </p>
-
                             <div className="mt-4 flex items-center justify-between border-t border-[#29212b]/15 pt-3 text-xs text-[#524656]">
-                              <span className="truncate">
+                              <span className="truncate font-mono text-[11px]">
                                 {project.toolsUsed.slice(0, 3).join(' · ')}
                               </span>
                               <span className="ml-2 shrink-0 font-semibold text-[#29212b] group-hover:text-[#7e2853]">
@@ -509,10 +539,16 @@ export default function PortfolioBoard({
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs text-[#524656]">
-                              <span className="font-semibold text-[#7e2853]">{project.category}</span> ·{' '}
-                              <span>{project.nature}</span>
-                            </p>
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-[#524656]">
+                              <span className="font-semibold text-[#7e2853]">{project.category}</span>
+                              {project.statusBadge && (
+                                <span
+                                  className={`rounded-sm border border-[#29212b] px-1.5 py-0.5 font-mono text-[10px] font-semibold ${getStatusBadgeClass(project.statusBadge)}`}
+                                >
+                                  {project.statusBadge}
+                                </span>
+                              )}
+                            </div>
                             <h3 className="mt-0.5 truncate font-editorial text-lg font-semibold text-[#29212b] hover:text-[#7e2853]">
                               {project.title}
                             </h3>
@@ -543,7 +579,7 @@ export default function PortfolioBoard({
                             onClick={() => onSelectProject(project)}
                             className="paper-btn-primary inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold"
                           >
-                            <span>View Case</span>
+                            <span>View Build</span>
                             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
@@ -562,13 +598,11 @@ export default function PortfolioBoard({
                 className="paper-card mt-10 p-10 text-center"
               >
                 <h3 className="font-editorial text-xl font-semibold text-[#29212b]">
-                  {savedOnly
-                    ? 'No portfolio boards saved yet'
-                    : 'No matching portfolio boards found'}
+                  {savedOnly ? 'No development projects saved yet' : 'No matching projects found'}
                 </h3>
                 <p className="mt-2 text-sm text-[#524656]">
                   {savedOnly
-                    ? 'Click Save on any project pin to collect it into your Saved Work board.'
+                    ? 'Click Save on any project card to collect it into your Saved Projects board.'
                     : 'Try clearing your search query or switching back to all categories.'}
                 </p>
                 <button
@@ -580,7 +614,7 @@ export default function PortfolioBoard({
                   }}
                   className="paper-btn-primary mt-5 inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold"
                 >
-                  Show All Boards
+                  Show All Projects
                 </button>
               </motion.div>
             )}

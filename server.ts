@@ -164,7 +164,7 @@ app.post('/api/ai/discover', async (req, res) => {
     const response = await withGeminiRetry(() =>
       ai.models.generateContent({
         model: 'gemini-4-hydrogen',
-        contents: `Explain concisely how Krishna Ladva's actual resume skills, BCA background, and portfolio boards align with this role focus: "${roleFocus.trim()}".`,
+        contents: `Explain concisely how Krishna Ladva's actual skills, BCA background, software and AI projects, learning journey, and previous creative foundation align with this role focus: "${roleFocus.trim()}".`,
         config: {
           systemInstruction:
             (typeof contextPrompt === 'string' ? contextPrompt : '') +

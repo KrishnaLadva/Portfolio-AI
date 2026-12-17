@@ -7,9 +7,11 @@ import {
   Layers,
   LogIn,
   MessageSquareText,
+  Terminal,
 } from 'lucide-react';
 import { MotionConfig, motion } from 'motion/react';
 import type { ProfileData } from '../types/portfolio';
+import { SocialInlineLinks } from './SocialBrandIcons';
 
 interface HeroSectionProps {
   profile: ProfileData;
@@ -28,13 +30,14 @@ interface HeroSectionProps {
 }
 
 const MARQUEE_ITEMS = [
-  'selected works',
-  'pinterest visual diary',
-  'instagram carousels',
-  'seo & topic clusters',
+  'python & typescript',
+  'gemini api & ai workflows',
+  'clinicqueue (in development)',
+  'lifegrid smart calendar',
+  'portfolioai platform',
   'nextaura mern build',
-  'canva storytelling',
-  'ai creative workflows',
+  'cloud firestore & gcp',
+  'learning & building',
 ];
 
 export default function HeroSection({
@@ -62,14 +65,16 @@ export default function HeroSection({
       >
         <div className="mx-auto max-w-[1280px] px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
-            {/* Left Pinterest-Zine Editorial Column */}
+            {/* Left Pinterest-Zine + Developer Editorial Column */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6"
             >
-              <p className="cover-kicker">Social media marketing &amp; creative portfolio</p>
+              <p className="cover-kicker font-mono text-xs uppercase tracking-wider">
+                ~/krishna-ladva · ai &amp; software development
+              </p>
 
               <h1 className="cover-title">
                 <span>{profile.name.trim().split(/\s+/)[0]} </span>
@@ -80,20 +85,30 @@ export default function HeroSection({
                 {profile.roleTitle}
               </p>
 
+              <p className="mt-2 font-handwritten text-2xl font-semibold text-[#29212b] sm:text-[26px]">
+                {profile.heroHeadline}
+              </p>
+
               <p className="mt-4 max-w-xl rounded-xl border border-[#29212b]/15 bg-[#fffaf0]/90 px-4 py-3 text-base leading-relaxed text-[#524656] sm:text-lg">
                 {profile.heroIntro}
               </p>
+
+              <SocialInlineLinks
+                variant="hero"
+                linkedinUrlOverride={profile.linkedinUrl}
+                className="mt-4"
+              />
 
               <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
                 <a
                   href="#portfolio"
                   className="paper-btn-primary inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold whitespace-nowrap shrink-0"
                 >
-                  <span>Explore my work</span>
+                  <span>Explore projects</span>
                   <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
                 </a>
                 <a className="cover-contact" href="#contact">
-                  Let’s talk ↗
+                  Let&apos;s Connect ↗
                 </a>
                 <a
                   href={profile.resumePdfUrl}
@@ -108,11 +123,18 @@ export default function HeroSection({
               {/* Secondary lightweight options */}
               <div className="mt-5 flex flex-wrap items-center gap-5 text-sm">
                 <a
+                  href="#learning-journey"
+                  className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853]"
+                >
+                  <Terminal className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                  <span>Learning Journey</span>
+                </a>
+                <a
                   href="#carousel-deck"
                   className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853]"
                 >
                   <Layers className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
-                  <span>Canva Portfolio Deck</span>
+                  <span>Visual Portfolio Deck</span>
                 </a>
                 <button
                   type="button"
@@ -175,21 +197,16 @@ export default function HeroSection({
                 )}
               </div>
 
-              {/* Tactile Pinterest Scrapbook Desk Keepsakes */}
+              {/* Tactile Pinterest Scrapbook + Developer Desk Keepsakes */}
               <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5">
                 <motion.a
                   whileHover={{ y: -3, rotate: 0 }}
-                  href="#moodboard"
-                  className="group paper-card-soft inline-flex w-fit items-center gap-3 p-2 pr-3.5"
+                  href="#learning-journey"
+                  className="group paper-card-soft inline-flex w-fit items-center gap-2.5 bg-[#29212b] px-3.5 py-2.5 text-[#fffaf0]"
                 >
-                  <img
-                    src="/assets/aistudio/1__089f2097.jpg"
-                    alt="Peace and productivity theme banner"
-                    referrerPolicy="no-referrer"
-                    className="h-10 w-16 rounded-lg border border-[#29212b]/20 object-cover"
-                  />
-                  <span className="font-handwritten text-base font-semibold text-[#29212b] group-hover:text-[#7e2853]">
-                    peace &amp; productivity
+                  <Terminal className="h-4 w-4 text-[#fff19e]" aria-hidden="true" />
+                  <span className="font-mono text-xs text-[#fff19e]">
+                    goal: &quot;AI Software Engineer&quot;
                   </span>
                 </motion.a>
 
@@ -262,9 +279,11 @@ export default function HeroSection({
                     </div>
                     <div className="mt-2.5 flex items-center justify-between px-1">
                       <span className="font-handwritten text-lg font-semibold text-[#29212b]">
-                        Notes from Ahmedabad
+                        Learning, building &amp; shipping code
                       </span>
-                      <span className="text-[11px] font-medium text-[#524656]">BCA &apos;26</span>
+                      <span className="font-mono text-[11px] font-medium text-[#524656]">
+                        BCA &apos;26
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -307,4 +326,3 @@ export default function HeroSection({
     </MotionConfig>
   );
 }
-

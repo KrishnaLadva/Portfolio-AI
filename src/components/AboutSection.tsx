@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Pencil, RotateCcw, X } from 'lucide-react';
 import type { ProfileData } from '../types/portfolio';
 import BirthdayBadge from './BirthdayBadge';
+import { SocialInlineLinks } from './SocialBrandIcons';
 
 interface AboutSectionProps {
   profile: ProfileData;
@@ -54,9 +55,11 @@ export default function AboutSection({
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 max-w-3xl">
-            <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">about me</p>
+            <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
+              about me · marketing to tech
+            </p>
             <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#7e2853] sm:text-4xl">
-              Grounded in Code, Driven by Digital Storytelling
+              From Creative Storytelling to Building Intelligent Software
             </h2>
           </div>
 
@@ -123,7 +126,7 @@ export default function AboutSection({
               </div>
             </div>
 
-            {/* Bio & Resume Facts Stationery Sheet */}
+            {/* Bio & Transition Facts Stationery Sheet */}
             <div className="relative paper-card bg-[#fffaf0] p-6 sm:p-8 lg:col-span-8">
               <span
                 aria-hidden="true"
@@ -132,10 +135,16 @@ export default function AboutSection({
               <div className="space-y-8">
                 <div>
                   <p className="font-handwritten text-xl font-semibold text-[#7e2853]">
-                    hello from ahmedabad
+                    curiosity, continuous learning &amp; building
                   </p>
                   <p className="mt-2 text-base leading-relaxed text-[#29212b] sm:text-lg">
                     {profile.aboutIntro}
+                  </p>
+                  <p className="mt-3 text-sm leading-relaxed text-[#524656] sm:text-base">
+                    My earlier work in digital marketing and social media taught me how people
+                    discover products, interpret clarity, and interact with visual experiences—a
+                    perspective I now carry into building practical software, APIs, and AI-powered
+                    tools with the long-term goal of becoming an AI Software Engineer.
                   </p>
                 </div>
 
@@ -191,6 +200,17 @@ export default function AboutSection({
                     </p>
                     <BirthdayBadge className="mt-2.5" />
                   </div>
+                </div>
+
+                <div className="border-t border-[#29212b]/15 pt-5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
+                    Connect Online
+                  </h3>
+                  <SocialInlineLinks
+                    variant="about"
+                    linkedinUrlOverride={profile.linkedinUrl}
+                    className="mt-3"
+                  />
                 </div>
               </div>
             </div>

@@ -60,7 +60,7 @@ test('formatSavedBoardExport outputs clean summary lines for saved works and moo
   );
   assert.match(text, /Board Note: Warm social campaign references/);
   assert.match(text, /Selected Portfolio Boards \(1\):/);
-  assert.match(text, /Pier 25/);
+  assert.match(text, /ClinicQueue/);
   assert.match(text, /Visual Diary Pins \(1\):/);
   assert.match(text, /Peace & Productivity/);
 });

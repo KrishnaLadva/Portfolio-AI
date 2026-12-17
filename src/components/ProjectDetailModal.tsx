@@ -97,18 +97,25 @@ export default function ProjectDetailModal({
         </div>
 
         <div className="p-6 sm:p-8">
-          {/* Proof Status Bar + NextAura Live Demo & GitHub Controls */}
+          {/* Proof Status Bar + Live Demo & GitHub Controls */}
           <div className="mb-6 flex flex-col gap-3 rounded-xl border border-[#29212b] bg-white px-4 py-3.5 shadow-[3px_3px_0_#29212b] sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7e2853]">
-                Verification &amp; Scope
-              </p>
-              <p className="mt-0.5 font-mono text-xs font-semibold text-[#29212b]">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7e2853]">
+                  Verification &amp; Scope
+                </p>
+                {project.statusBadge && (
+                  <span className="rounded-sm border border-[#29212b] bg-[#fff19e] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#29212b]">
+                    {project.statusBadge}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 font-mono text-xs font-semibold text-[#29212b]">
                 {project.proofStatus}
               </p>
             </div>
 
-            {isNextAura && (
+            {isNextAura ? (
               <div className="flex flex-wrap items-center gap-2.5">
                 {liveDemoUrl ? (
                   <a
@@ -170,7 +177,32 @@ export default function ProjectDetailModal({
                   </span>
                 )}
               </div>
-            )}
+            ) : (liveDemoUrl || githubUrl) ? (
+              <div className="flex flex-wrap items-center gap-2.5">
+                {liveDemoUrl && (
+                  <a
+                    href={liveDemoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="paper-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Live Demo</span>
+                  </a>
+                )}
+                {githubUrl && (
+                  <a
+                    href={githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="paper-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+                  >
+                    <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>View on GitHub</span>
+                  </a>
+                )}
+              </div>
+            ) : null}
           </div>
 
           {/* Inline NextAura URL Editor (saves real URLs without fabricating links) */}

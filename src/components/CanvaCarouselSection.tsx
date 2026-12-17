@@ -32,41 +32,41 @@ const CONTENT_COLUMNS = [
     num: '1',
     topNum: '01',
     bgClass: 'bg-[#4F75C2]',
-    projectId: 'nextaura-ecommerce',
-    shortLabel: 'NEXTAURA',
-    caption: 'Full-stack MERN ethnic fashion e-commerce platform',
+    projectId: 'clinicqueue-healthcare',
+    shortLabel: 'CLINICQUEUE',
+    caption: 'Healthcare queue system (In Development)',
   },
   {
     num: '2',
     topNum: '02',
     bgClass: 'bg-[#D7CCBE]',
-    projectId: 'handloom-instagram-carousels',
-    shortLabel: 'WOVEN',
-    caption: 'Editorial 6-slide Instagram carousel concept in Canva',
+    projectId: 'lifegrid-smart-calendar',
+    shortLabel: 'LIFEGRID',
+    caption: 'Smart calendar & focus planner (In Development)',
   },
   {
     num: '3',
     topNum: '03',
     bgClass: 'bg-[#97B16C]',
-    projectId: 'elements-campaign-board',
-    shortLabel: 'LOOKBOOK',
-    caption: 'Seasonal social campaign moodboard & launch copy',
+    projectId: 'github-portfolio-ai',
+    shortLabel: 'PORTFOLIOAI',
+    caption: 'React, Firebase & Gemini AI portfolio platform',
   },
   {
     num: '4',
     topNum: '04',
     bgClass: 'bg-[#E65446]',
-    projectId: 'seo-keyword-architecture',
-    shortLabel: 'SEO MAP',
-    caption: 'Apparel keyword architecture & topic cluster blueprint',
+    projectId: 'nextaura-ecommerce',
+    shortLabel: 'NEXTAURA',
+    caption: 'Full-stack MERN e-commerce academic build',
   },
   {
     num: '5',
     topNum: '05',
     bgClass: 'bg-[#7894D8]',
-    projectId: 'ai-prompt-visual-lab',
-    shortLabel: 'AI LAB',
-    caption: 'ChatGPT & Canva AI prompt engineering experiments',
+    projectId: 'github-pier-25',
+    shortLabel: 'PIER-25',
+    caption: 'Responsive web hospitality UI build',
   },
 ];
 
@@ -336,7 +336,7 @@ export default function CanvaCarouselSection({
                     Hi, I&apos;m Krishna!
                   </p>
                   <h3 className="mt-1 font-editorial text-2xl font-semibold text-[#29212b] sm:text-3xl">
-                    Bridging Technical Execution With Digital Marketing
+                    Transitioning From Creative Storytelling to AI &amp; Software Engineering
                   </h3>
                 </div>
                 <div className="hidden sm:flex shrink-0 items-center gap-2">
@@ -479,12 +479,12 @@ export default function CanvaCarouselSection({
               </div>
 
               <p className="mt-4 text-sm leading-relaxed text-[#524656]">
-                Every board in this portfolio applies my real resume toolkit across social storytelling,
-                search strategy, AI prompting, and full-stack web builds.
+                Every build combines my core software toolkit across Python, TypeScript, React,
+                Gemini AI, and Cloud Firestore—supported by strong UX &amp; creative instincts.
               </p>
 
               <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-[#29212b]/15 pt-4 text-sm font-medium text-[#29212b]">
-                {profile.technicalSkills.map((skill) => (
+                {profile.technicalSkills.slice(0, 12).map((skill) => (
                   <div key={skill} className="truncate">
                     · {skill}
                   </div>
@@ -508,13 +508,13 @@ export default function CanvaCarouselSection({
                   className="h-12 w-12 rounded-lg border border-[#29212b] object-cover rotate-2 shadow-[2px_2px_0_#29212b]"
                 />
                 <span className="font-handwritten text-lg font-semibold text-[#524656]">
-                  personality-first marketing
+                  code + creative curiosity
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4 lg:col-span-6">
-              {projects.slice(1, 5).map((item, idx) => (
+              {projects.slice(0, 4).map((item, idx) => (
                 <button
                   key={item.id}
                   type="button"
@@ -553,8 +553,9 @@ export default function CanvaCarouselSection({
                           and that&apos;s <span className="italic text-[#7e2853]">a wrap.</span>
                         </h3>
                         <p className="text-sm leading-relaxed text-[#524656]">
-                          Thank you for flipping through my portfolio deck. I&apos;m actively seeking a
-                          Digital Marketing Internship or Fresher Digital Marketing role.
+                          Thank you for exploring my portfolio. I&apos;m building practical AI and
+                          software development projects toward opportunities as an aspiring AI Software
+                          Engineer and Developer.
                         </p>
                         <div className="flex flex-wrap gap-3 pt-2">
                           <a
@@ -595,22 +596,33 @@ export default function CanvaCarouselSection({
                         <div className="relative max-w-sm rounded-2xl border border-[#29212b] bg-[#f6b7cb] p-5 shadow-[6px_7px_0_#29212b]">
                           <div className="rounded-xl border border-[#29212b] bg-white p-5 -rotate-1">
                             <p className="font-handwritten text-2xl leading-snug text-[#29212b]">
-                              Thank you so much for taking the time to look through my portfolio! I always
-                              appreciate new opportunities to learn, create, and grow in digital marketing.
+                              Thank you so much for looking through my projects and learning journey!
+                              I&apos;m excited to keep learning, building software, and solving real
+                              problems with AI and code.
                             </p>
                             <div className="mt-4 border-t border-[#29212b]/15 pt-3 text-xs text-[#524656]">
                               <p className="font-semibold text-[#29212b]">{profile.email}</p>
                               <p className="tabular-nums">{profile.phone} · {profile.location}</p>
-                              {profile.linkedinUrl.trim() && (
+                              <div className="mt-1 flex flex-wrap gap-3">
                                 <a
-                                  href={profile.linkedinUrl}
+                                  href="https://github.com/KrishnaLadva"
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="mt-1 inline-block font-semibold text-[#7e2853] hover:underline"
+                                  className="font-semibold text-[#29212b] hover:underline"
                                 >
-                                  {profile.linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}
+                                  github.com/KrishnaLadva
                                 </a>
-                              )}
+                                {profile.linkedinUrl.trim() && (
+                                  <a
+                                    href={profile.linkedinUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-semibold text-[#7e2853] hover:underline"
+                                  >
+                                    {profile.linkedinUrl.replace(/^https?:\/\/(www\.)?/, '')}
+                                  </a>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>

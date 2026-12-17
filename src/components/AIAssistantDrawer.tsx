@@ -11,10 +11,10 @@ interface AIAssistantDrawerProps {
 }
 
 const STARTER_QUESTIONS = [
-  'What did Krishna build in NextAura?',
-  'What marketing and SEO skills does she have?',
-  'Which AI tools does Krishna use?',
-  'What is her education and graduation year?',
+  'What projects is Krishna building right now?',
+  'Tell me about PortfolioAI and NextAura',
+  'What AI, Python, and cloud tools does she use?',
+  'How does her marketing background help in engineering?',
 ];
 
 export default function AIAssistantDrawer({
@@ -27,7 +27,7 @@ export default function AIAssistantDrawer({
     {
       id: 'welcome',
       role: 'assistant',
-      content: `Hi! I'm ${profile.name}'s portfolio assistant. Ask me anything about her BCA education, NextAura MERN project, Canva & social media skills, SEO foundations, or AI Creative Lab workflows.`,
+      content: `Hi! I'm ${profile.name}'s portfolio assistant. Ask me about her ClinicQueue and LifeGrid builds in development, PortfolioAI, NextAura, Python/AI learning journey, or previous digital marketing experience.`,
     },
   ]);
   const [input, setInput] = useState('');
@@ -217,7 +217,7 @@ export default function AIAssistantDrawer({
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about NextAura, skills, education..."
+                  placeholder="Ask about ClinicQueue, PortfolioAI, Python, Gemini..."
                   className="w-full rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3.5 py-2.5 text-sm text-[#29212b] focus:border-[#7e2853] focus:outline-none"
                 />
                 <button

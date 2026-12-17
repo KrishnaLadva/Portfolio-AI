@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowUpRight,
   Check,
   CheckCircle2,
   Inbox,
@@ -14,6 +13,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
+import { SocialInlineLinks } from './SocialBrandIcons';
 import type { ContactFormErrors, ContactFormValues, ProfileData } from '../types/portfolio';
 import { hasValidationErrors, validateContactForm } from '../utils/portfolioLogic';
 import { useFirebase } from '../contexts/FirebaseContext';
@@ -33,9 +33,16 @@ interface ContactSectionProps {
 const INITIAL_VALUES: ContactFormValues = {
   name: '',
   email: '',
-  collaborationType: 'Digital Marketing Internship',
+  collaborationType: 'General Inquiry',
   message: '',
 };
+
+const CONTACT_TOPIC_OPTIONS: { value: (typeof COLLABORATION_TOPICS)[number]; label: string }[] = [
+  { value: 'General Inquiry', label: 'AI Engineering & Software Development Opportunity' },
+  { value: 'SEO & Website Support', label: 'Full-Stack Web, API & Cloud Project' },
+  { value: 'Social Media & Content Creation', label: 'Product UX & Creative Tech Collaboration' },
+  { value: 'Digital Marketing Internship', label: 'Digital Marketing Background / Other' },
+];
 
 type InboxFilter = 'all' | ContactMessageStatus;
 
@@ -237,11 +244,11 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               let&apos;s collaborate
             </p>
             <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#7e2853] sm:text-4xl [text-wrap:balance]">
-              Open for Digital Marketing Internships &amp; Creative Collaborations
+              Open for AI Engineering, Software Dev &amp; Technical Collaborations
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#29212b]">
-              Looking for a motivated BCA graduate with creative social media instincts, SEO
-              foundations, AI workflow curiosity, and full-stack web literacy? Reach out directly.
+              Looking for a curious BCA graduate building practical AI applications, React &amp;
+              TypeScript web systems, and cloud-backed tools? Let&apos;s build together.
             </p>
 
             <div className="mt-8 space-y-4 border-t border-[#29212b]/20 pt-6">
@@ -263,24 +270,10 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 <MapPin className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
                 <span>{profile.location}</span>
               </div>
-              {profile.linkedinUrl.trim() ? (
-                <a
-                  href={profile.linkedinUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-[#7e2853] underline underline-offset-4 hover:text-[#29212b]"
-                >
-                  <span>Connect on LinkedIn</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              ) : (
-                <a
-                  href="#about"
-                  className="inline-flex items-center gap-1.5 pt-2 text-xs font-medium text-[#524656] underline decoration-[#29212b]/40 underline-offset-4 hover:text-[#7e2853]"
-                >
-                  <span>Add exact LinkedIn profile URL in About → Edit Profile</span>
-                </a>
-              )}
+              <SocialInlineLinks
+                variant="contact"
+                linkedinUrlOverride={profile.linkedinUrl}
+              />
             </div>
 
             {/* Tactile Pinterest Keepsake Card */}
@@ -304,7 +297,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               />
               <div>
                 <p className="font-handwritten text-xl font-semibold leading-tight text-[#29212b]">
-                  always down for chai &amp; campaign ideas
+                  always down for chai &amp; building software
                 </p>
                 <p className="mt-0.5 text-xs text-[#524656]">
                   Google-verified inquiries save to Firestore with live reply status
@@ -501,9 +494,9 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                     aria-invalid={Boolean(errors.collaborationType)}
                     className="mt-1.5 w-full rounded-lg border border-[#29212b]/40 bg-white px-3.5 py-2.5 text-sm text-[#29212b] focus:border-[#7e2853] focus:outline-none"
                   >
-                    {COLLABORATION_TOPICS.map((topic) => (
-                      <option key={topic} value={topic}>
-                        {topic}
+                    {CONTACT_TOPIC_OPTIONS.map((topic) => (
+                      <option key={topic.value} value={topic.value}>
+                        {topic.label}
                       </option>
                     ))}
                   </select>
@@ -531,7 +524,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                       if (errors.message) setErrors({ ...errors, message: undefined });
                     }}
                     aria-invalid={Boolean(errors.message)}
-                    placeholder="Share details about the internship, project, or opportunity..."
+                    placeholder="Share details about an engineering role, AI project, or collaboration..."
                     className="mt-1.5 w-full rounded-lg border border-[#29212b]/40 bg-white px-3.5 py-2.5 text-sm text-[#29212b] focus:border-[#7e2853] focus:outline-none"
                   />
                   {errors.message && (

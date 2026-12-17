@@ -23,18 +23,22 @@ import CanvaCarouselSection from './components/CanvaCarouselSection';
 import ProjectDetailModal from './components/ProjectDetailModal';
 import AboutSection from './components/AboutSection';
 import SkillsSection from './components/SkillsSection';
+import CreativeExperienceSection from './components/CreativeExperienceSection';
+import LearningJourneySection from './components/LearningJourneySection';
 import AICreativeLab from './components/AICreativeLab';
 import BlogSection from './components/BlogSection';
 import BlogArticleView from './components/BlogArticleView';
 import ResumeSection from './components/ResumeSection';
+import SocialFriendsSection from './components/SocialFriendsSection';
 import ContactSection from './components/ContactSection';
+import { SocialInlineLinks } from './components/SocialBrandIcons';
 import AIAssistantDrawer from './components/AIAssistantDrawer';
 import SavedBoardDrawer from './components/SavedBoardDrawer';
 import AuthPortalView, { type AuthMode } from './components/AuthPortalView';
 import DashboardView from './components/DashboardView';
 import PublicPortfolioView from './components/PublicPortfolioView';
 
-const PROFILE_STORAGE_KEY = 'krishna_ladva_profile_v2';
+const PROFILE_STORAGE_KEY = 'krishna_ladva_profile_v3';
 const SAVED_PINS_STORAGE_KEY = 'krishna_ladva_saved_pins_v1';
 const BOARD_NOTE_STORAGE_KEY = 'krishna_ladva_board_note_v1';
 
@@ -118,6 +122,12 @@ export default function App() {
 
   const effectiveProfile = useMemo<ProfileData>(() => {
     if (!publicConfigOverride) return profile;
+    const isStaleMarketingOverride =
+      publicConfigOverride.heroHeadline === 'Creative content. Thoughtful marketing. Built for the web.' ||
+      Boolean(publicConfigOverride.roleTitle?.includes('Digital Marketing Intern'));
+    if (isStaleMarketingOverride) {
+      return profile;
+    }
     return {
       ...profile,
       ...publicConfigOverride,
@@ -414,6 +424,15 @@ export default function App() {
 
             <SkillsSection profile={effectiveProfile} />
 
+            <CreativeExperienceSection
+              projects={PORTFOLIO_PROJECTS}
+              savedPinIds={savedPinIds}
+              onToggleSavePin={handleToggleSavePin}
+              onSelectProject={(project) => setSelectedProject(project)}
+            />
+
+            <LearningJourneySection />
+
             <AICreativeLab
               profile={effectiveProfile}
               projects={PORTFOLIO_PROJECTS}
@@ -427,18 +446,20 @@ export default function App() {
 
             <ResumeSection profile={effectiveProfile} />
 
+            <SocialFriendsSection linkedinUrlOverride={effectiveProfile.linkedinUrl} />
+
             <ContactSection profile={effectiveProfile} />
           </>
         )}
       </main>
 
-      <footer className="border-t border-[#29212b] bg-[#fffaf0] py-8">
+      <footer className="border-t border-[#29212b] bg-[#fffaf0] pt-8 pb-20 sm:py-8">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-4 px-4 text-xs text-[#524656] sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <p className="font-medium text-[#29212b]">
             © {new Date().getFullYear()} {effectiveProfile.name} · Powered by PortfolioAI ·{' '}
             {effectiveProfile.location}
           </p>
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5 sm:pr-44 lg:pr-48">
             <a
               href="#portfolio"
               onClick={(e) => {
@@ -447,7 +468,7 @@ export default function App() {
               }}
               className="hover:text-[#7e2853] transition-colors"
             >
-              Portfolio
+              Projects
             </a>
             <a
               href={user ? '#/dashboard' : '#/login'}
@@ -485,16 +506,10 @@ export default function App() {
             >
               {effectiveProfile.email}
             </a>
-            {effectiveProfile.linkedinUrl.trim() && (
-              <a
-                href={effectiveProfile.linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#7e2853] transition-colors"
-              >
-                LinkedIn
-              </a>
-            )}
+            <SocialInlineLinks
+              variant="footer"
+              linkedinUrlOverride={effectiveProfile.linkedinUrl}
+            />
           </div>
         </div>
       </footer>

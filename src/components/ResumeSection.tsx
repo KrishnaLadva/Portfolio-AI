@@ -30,8 +30,8 @@ export default function ResumeSection({ profile }: ResumeSectionProps) {
                 Download Resume
               </h2>
               <p className="mt-2 max-w-xl text-sm text-[#524656]">
-                Access the complete PDF version of my resume with education details, technical
-                skills, and academic project documentation.
+                Access the downloadable PDF resume along with my BCA education, full-stack &amp; AI
+                project highlights, and previous digital marketing foundation.
               </p>
             </div>
 
@@ -104,24 +104,33 @@ export default function ResumeSection({ profile }: ResumeSectionProps) {
             <div className="space-y-6 lg:col-span-7">
               <div className="rounded-xl border border-[#29212b]/20 bg-[#fffaf0] p-5">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
-                  Academic Project Highlight
+                  Software, AI &amp; Academic Highlights
                 </h3>
                 <p className="mt-2 text-base font-semibold text-[#29212b]">
-                  NextAura — Ethnic Fashion E-commerce Website
+                  PortfolioAI, NextAura &amp; Active Builds (ClinicQueue · LifeGrid)
                 </p>
                 <p className="mt-1 text-xs font-semibold text-[#7e2853]">
-                  MERN Stack (MongoDB, Express.js, React.js, Node.js)
+                  React · TypeScript · Firebase · Gemini API · MERN Stack
                 </p>
                 <ul className="mt-3 space-y-1.5 text-sm text-[#524656]">
-                  <li>• Developed a responsive full-stack e-commerce website for ethnic fashion.</li>
-                  <li>• Implemented user authentication, product filtering, search, and cart flows.</li>
-                  <li>• Integrated Razorpay for online payments and built an admin management panel.</li>
+                  <li>
+                    • Built PortfolioAI with Firebase Auth, owner-scoped Cloud Firestore security
+                    rules, and server-side Gemini AI assistance.
+                  </li>
+                  <li>
+                    • Developed NextAura (MERN academic build) featuring user auth, product filtering,
+                    Razorpay test-mode checkout, and an admin panel.
+                  </li>
+                  <li>
+                    • Currently developing ClinicQueue (healthcare queue flows) and LifeGrid (smart
+                    calendar planning) while strengthening Python, ML, and GCP skills.
+                  </li>
                 </ul>
               </div>
 
               <div className="border-t border-[#29212b]/15 pt-5">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7e2853]">
-                  Technical &amp; Marketing Skills
+                  Technical, AI &amp; Cloud Skills
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#29212b]">
                   {profile.technicalSkills.join(' · ')}

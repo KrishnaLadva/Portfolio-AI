@@ -18,19 +18,32 @@ test('wrapSlideIndex cycles cleanly across positive and negative bounds', () => 
   assert.equal(wrapSlideIndex(2, 0), 0);
 });
 
-test('filterAndRankProjects filters by category and search terms accurately', () => {
-  const all = filterAndRankProjects(PORTFOLIO_PROJECTS, 'All', '');
-  assert.equal(all.length, PORTFOLIO_PROJECTS.length);
+test('filterAndRankProjects filters by dev categories, In Development status, and search terms', () => {
+  const devProjects = PORTFOLIO_PROJECTS.filter((p) => p.sectionGroup === 'development');
+  const all = filterAndRankProjects(devProjects, 'All', '');
+  assert.equal(all.length, devProjects.length);
 
-  const webOnly = filterAndRankProjects(PORTFOLIO_PROJECTS, 'Website Designs', '');
-  assert.equal(webOnly.length, 4);
+  const webOnly = filterAndRankProjects(devProjects, 'Full-Stack Web', '');
+  assert.ok(webOnly.length >= 4);
   assert.ok(webOnly.some((p) => p.id === 'nextaura-ecommerce'));
+  assert.ok(webOnly.some((p) => p.id === 'github-pier-25'));
 
-  const mernSearch = filterAndRankProjects(PORTFOLIO_PROJECTS, 'All', 'razorpay mern');
+  const aiCloudOnly = filterAndRankProjects(devProjects, 'AI & Cloud Apps', '');
+  assert.ok(aiCloudOnly.some((p) => p.id === 'clinicqueue-healthcare'));
+  assert.ok(aiCloudOnly.some((p) => p.id === 'github-portfolio-ai'));
+
+  const inDevOnly = filterAndRankProjects(devProjects, 'In Development', '');
+  assert.equal(inDevOnly.length, 2);
+  assert.deepEqual(
+    inDevOnly.map((p) => p.id),
+    ['clinicqueue-healthcare', 'lifegrid-smart-calendar'],
+  );
+
+  const mernSearch = filterAndRankProjects(devProjects, 'All', 'razorpay mern');
   assert.ok(mernSearch.length >= 1);
   assert.equal(mernSearch[0].id, 'nextaura-ecommerce');
 
-  const emptySearch = filterAndRankProjects(PORTFOLIO_PROJECTS, 'All', 'xyznonexistentterm');
+  const emptySearch = filterAndRankProjects(devProjects, 'All', 'xyznonexistentterm');
   assert.equal(emptySearch.length, 0);
 });
 
@@ -59,25 +72,28 @@ test('validateContactForm catches empty and invalid fields and accepts valid inp
   const validErrors = validateContactForm({
     name: 'Aarav Mehta',
     email: 'aarav@example.com',
-    collaborationType: 'Digital Marketing Internship',
-    message: 'We would love to invite Krishna for an internship interview.',
+    collaborationType: 'General Inquiry',
+    message: 'We would love to invite Krishna for a software developer interview.',
   });
   assert.equal(hasValidationErrors(validErrors), false);
 });
 
-test('buildPortfolioContextPrompt includes factual resume details and strict grounding rules', () => {
+test('buildPortfolioContextPrompt includes factual AI/dev details and strict grounding rules', () => {
   const prompt = buildPortfolioContextPrompt(DEFAULT_PROFILE, PORTFOLIO_PROJECTS);
   assert.ok(prompt.includes('Swaminarayan University'));
   assert.ok(prompt.includes('NextAura'));
+  assert.ok(prompt.includes('ClinicQueue'));
+  assert.ok(prompt.includes('LifeGrid'));
+  assert.ok(prompt.includes('In Development'));
   assert.ok(prompt.includes('NEVER invent'));
-  assert.ok(prompt.includes('Academic Build'));
+  assert.ok(prompt.includes('https://github.com/KrishnaLadva'));
   assert.equal(
     DEFAULT_PROFILE.heroHeadline,
-    'Creative content. Thoughtful marketing. Built for the web.',
+    'Learning, building and turning ideas into intelligent solutions.',
   );
   assert.equal(
     DEFAULT_PROFILE.roleTitle,
-    'Digital Marketing Intern · BCA Graduate · Ahmedabad',
+    'Aspiring AI Software Engineer | Developer | Tech Enthusiast',
   );
   assert.equal(DEFAULT_PROFILE.aboutIntro.includes('student graduating'), false);
   assert.equal(DEFAULT_PROFILE.dob, "25 September' 2005");
