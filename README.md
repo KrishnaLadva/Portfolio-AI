@@ -1,73 +1,60 @@
-# Digital Portfolio ✨
+# KL Studio — Krishna Ladva’s AI & Software Development Portfolio
 
-A personal portfolio website bringing together digital marketing,
-creative projects, AI experiments, and web development through
-a Pinterest-inspired scrapbook design.
+[Explore KL Studio](https://kl-studio.onrender.com/) · [LinkedIn](https://www.linkedin.com/in/krishnaladva09/) · [Instagram @ladva_2509](https://www.instagram.com/ladva_2509/) · [GitHub](https://github.com/KrishnaLadva)
 
-## Project Overview
+I’m Krishna Ladva, a BCA graduate working toward a career in AI software engineering. I’m currently building a clinic queue manager and a calendar for everyday planning. KL Studio is where I share those projects, the decisions behind them, and what I’m learning about AI and cloud development.
 
-The website presents projects, skills, and creative work in an
-interactive, visually organised format. Visitors can explore
-project case studies, browse a visual diary, and learn about
-the thinking behind the work.
+My earlier work in digital marketing taught me to think about who will use a product and how to explain it clearly. You’ll find that work in the creative experience section.
 
-## Features
+## Projects
 
-- **Project Gallery:** Filterable cards with detailed case studies.
-- **Portfolio Carousel:** An interactive presentation-style deck.
-- **Visual Diary:** A collection of photographs, graphics, and moodboards.
-- **Skills Section:** Capabilities across marketing, content, and development.
-- **AI Assistant:** Portfolio questions grounded in project information.
-- **Résumé:** Preview and download options.
-- **Contact:** Direct links and a validated enquiry form.
+| Project | What I’m building or exploring |
+| --- | --- |
+| **ClinicQueue** · In development | A clinic queue manager where patients can follow their token status and staff can manage the waiting list. |
+| **LifeGrid** · In development | A calendar that brings family birthdays, tasks, and project deadlines into one view. |
+| **PortfolioAI** · This repository | A portfolio with Gemini-powered project discovery, a profile dashboard, and public portfolio pages. |
+| **[NextAura](https://github.com/KrishnaLadva/NextAura-Fashion)** | An academic MERN e-commerce project covering product discovery, shopping carts, checkout, and store administration. |
+| **[Pier-25](https://github.com/KrishnaLadva/pier-25)** | A restaurant app prototype exploring menu discovery, reservations, ordering, and AI-assisted guest support. |
 
-## Featured Projects
+## Explore the portfolio
 
-### Pier 25
-An AI-assisted restaurant application prototype exploring menu
-discovery, reservations, cart checkout, guest assistance,
-and owner-management workflows.
+Browse the project gallery, open a case study, or ask the portfolio assistant **“Which projects use AI, and what does AI do in each one?”** The learning timeline and blog document my progress. The visual diary, presentation carousel, and downloadable résumé round out the portfolio.
 
-[View source](https://github.com/KrishnaLadva/pier-25)
+## How it works
 
-### NextAura
-An academic MERN-stack e-commerce project exploring product
-discovery, authentication, shopping carts, payment integration,
-and administrative tools.
+- **Interface** — React, TypeScript, Tailwind CSS, and Motion power a responsive scrapbook layout with editorial typography and interactive project cards.
+- **AI** — An Express server handles Gemini requests for portfolio questions, search, and project discovery. The Gemini API key stays on the server.
+- **Accounts and data** — Firebase Authentication handles sign-in. Cloud Firestore stores portfolio data, with access controlled by Firestore security rules.
 
-## Technology Stack
+## Run locally
 
-| Technology | Purpose |
-|------------|---------|
-| React | Component-based interface |
-| TypeScript | Typed application logic |
-| CSS | Responsive styling |
-| Motion | Interface animations |
-| Node.js and Express | Backend services |
-| Google Gemini SDK | AI-powered features |
-| Vite | Development and build tooling |
+Install Node.js and Bun, then clone the repository and install dependencies.
 
-## Design Approach
+```sh
+git clone https://github.com/KrishnaLadva/Portfolio-AI.git
+cd Portfolio-AI
+bun install
+```
 
-Warm backgrounds, editorial typography, collage elements,
-and subtle animations create a scrapbook-inspired experience.
+Create a local `.env` file in the project root. Use the web app configuration from a single Firebase project you control.
 
-The layout supports desktop and mobile browsing, with readable
-content and accessible navigation.
+```dotenv
+GEMINI_API_KEY=
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_FIREBASE_DATABASE_ID=(default)
+```
 
-## Planned Improvements
+Keep `.env` out of version control. Vite exposes `VITE_` values to the browser, so keep private credentials such as `GEMINI_API_KEY` outside that prefix.
 
-- A blog featuring explanatory articles and project reflections.
-- Additional project walkthroughs and demonstrations.
-- Further accessibility and performance improvements.
+For account features, enable Google and email/password sign-in, authorize your development hostname in Firebase Authentication, and configure Firestore with the project's security rules.
 
-## Configuration
+```sh
+bun run dev
+```
 
-AI features require server-side credentials.
-Keep secrets in environment variables and exclude private
-configuration files from version control.
-
-## Status
-
-Under active development. Project demonstrations and prototypes
-do not imply commercial deployment or verified live payments.
+Open the address printed by the server. The default port is `3000`. Run `bun run lint` for TypeScript checks and `bun run build` to create the production frontend.
