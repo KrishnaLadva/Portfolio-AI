@@ -153,6 +153,7 @@ interface FirebaseContextValue {
     referenceId: string;
     identityType: 'google_verified' | 'guest_unverified';
     isVerifiedSender: boolean;
+    emailOnly?: boolean;
     emailNotificationStatus?: ContactEmailNotificationStatus;
   }>;
   updateContactMessageStatus: (
@@ -1634,6 +1635,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       referenceId: string;
       identityType: 'google_verified' | 'guest_unverified';
       isVerifiedSender: boolean;
+      emailOnly?: boolean;
       emailNotificationStatus?: ContactEmailNotificationStatus;
     }> => {
       const activeUser = options?.overrideUser ?? auth.currentUser;
@@ -1670,6 +1672,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         saved?: boolean;
+        emailOnly?: boolean;
         needsVerifiedClientWrite?: boolean;
         id?: string;
         docId?: string;
@@ -1684,6 +1687,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           error?: string;
         };
       };
+
+      if (response.ok && data.ok && data.emailOnly && data.referenceId && data.emailNotification?.status === 'sent') {
+        return {
+          id: '', referenceId: data.referenceId, emailOnly: true,
+          identityType: data.identityType ?? 'guest_unverified',
+          isVerifiedSender: Boolean(data.isVerifiedSender), emailNotificationStatus: 'sent',
+        };
+      }
 
       if (response.ok && data.saved && data.id && data.referenceId) {
         return {
