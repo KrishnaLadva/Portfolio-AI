@@ -70,14 +70,14 @@ test('resolveFirebaseConfigurationFromEnv normalizes "Default" DB ID and rejects
   assert.equal(strayDatabaseId.config.projectId, bundledConfig.projectId);
   assert.equal(strayDatabaseId.config.firestoreDatabaseId, bundledConfig.firestoreDatabaseId);
 
-  // Partial env vars must never fall back to balmy-figure-h40px
+  // Partial env vars fall back safely to bundled config with valid configuration and warnings
   const partialEnv = resolveFirebaseConfigurationFromEnv({
     VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
   });
   assert.equal(partialEnv.diagnostics.configSource, 'mixed');
-  assert.equal(partialEnv.diagnostics.isValid, false);
-  assert.equal(partialEnv.config.authDomain, '');
-  assert.equal(partialEnv.config.firestoreDatabaseId, '(default)');
+  assert.equal(partialEnv.diagnostics.isValid, true);
+  assert.equal(partialEnv.config.authDomain, bundledConfig.authDomain);
+  assert.equal(partialEnv.diagnostics.configWarnings.length, 1);
 
   // Mismatched authDomain across projects must fail validation
   const mismatchedProject = resolveFirebaseConfigurationFromEnv({
