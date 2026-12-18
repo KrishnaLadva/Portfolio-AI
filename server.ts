@@ -27,6 +27,7 @@ import {
   type VerifiedSenderContext,
 } from './server/contactHelpers.ts';
 import {
+  getFirebaseAdminApp,
   getServerFirestore,
   isFirebaseIamOrCredentialError,
   verifyOptionalBearerToken,
@@ -219,7 +220,26 @@ app.post('/api/ai/discover', async (req, res) => {
   }
 });
 
-app.post('/api/contact', async (req, res) => {
+function contactErrorCode(error: unknown): string {
+  const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+  return /^[a-z0-9_/-]{1,50}$/i.test(code) ? code : 'unknown';
+}
+
+// Express 4 does not automatically forward rejected async handlers.
+function contactRoute(handler: (req: express.Request, res: express.Response) => Promise<void>): express.RequestHandler {
+  return (req, res, next) => {
+    return handler(req, res).catch((error: unknown) => {
+      console.error('Contact: request failed', req.path, contactErrorCode(error));
+      if (res.headersSent) return next(error);
+      res.status(503).json({
+        ok: false,
+        error: 'Unable to confirm submission. Please email krishnaladva25@gmail.com directly.',
+      });
+    });
+  };
+}
+
+app.post('/api/contact', contactRoute(async (req, res) => {
   const rate = contactGuard.checkRateLimit(getClientIp(req));
   if (!rate.allowed) {
     res.status(429).json({
@@ -290,6 +310,7 @@ app.post('/api/contact', async (req, res) => {
       });
       return;
     }
+    console.info('Contact: email accepted without Firestore', referenceId);
     contactGuard.recordSubmission(input, referenceId);
     res.status(202).json({
       ok: true, saved: false, emailOnly: true, referenceId,
@@ -298,7 +319,18 @@ app.post('/api/contact', async (req, res) => {
     });
   };
 
-  const adminDb = getServerFirestore();
+  // Creating an Admin SDK instance alone does not establish that this
+  // host has usable credentials. Check before starting a Firestore RPC.
+  let adminDb: ReturnType<typeof getServerFirestore> = null;
+  try {
+    const credential = getFirebaseAdminApp()?.options.credential;
+    if (credential) {
+      await credential.getAccessToken();
+      adminDb = getServerFirestore();
+    }
+  } catch (error) {
+    console.warn('Contact: server credentials unavailable', referenceId, contactErrorCode(error));
+  }
   if (!adminDb) {
     if (!sender.isVerifiedSender) return sendEmailOnly();
     res.status(200).json({
@@ -334,6 +366,7 @@ app.post('/api/contact', async (req, res) => {
       updatedAt: FieldValue.serverTimestamp(),
     });
   } catch (error) {
+    console.warn('Contact: Firestore write failed', referenceId, contactErrorCode(error));
     if (!sender.isVerifiedSender || !isFirebaseIamOrCredentialError(error)) {
       return sendEmailOnly();
     }
@@ -355,6 +388,7 @@ app.post('/api/contact', async (req, res) => {
     sentKeyCache: contactGuard.sentEmailCache,
   });
 
+  console.info("Contact: saved, email status", referenceId, emailRes.status);
   await docRef
     .update({
       emailNotificationStatus: emailRes.status,
@@ -379,9 +413,9 @@ app.post('/api/contact', async (req, res) => {
       error: emailRes.error,
     },
   });
-});
+}));
 
-app.post('/api/contact/notify', async (req, res) => {
+app.post('/api/contact/notify', contactRoute(async (req, res) => {
   const authCheck = await verifyOptionalBearerToken(req.headers.authorization);
   if (!authCheck.provided || !authCheck.valid || !authCheck.decoded?.email_verified) {
     res.status(401).json({ error: 'Verified sign-in session is required.' });
@@ -419,6 +453,7 @@ app.post('/api/contact/notify', async (req, res) => {
     sentKeyCache: contactGuard.sentEmailCache,
   });
 
+  console.info("Contact: verified email status", referenceId, emailRes.status);
   res.json({
     ok: true,
     referenceId,
@@ -428,7 +463,7 @@ app.post('/api/contact/notify', async (req, res) => {
       error: emailRes.error,
     },
   });
-});
+}));
 
 app.get('/api/github/activity', async (req, res) => {
   const forceRefresh = req.query.refresh === '1';
