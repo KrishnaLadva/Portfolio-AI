@@ -276,28 +276,35 @@ app.post('/api/contact', async (req, res) => {
   const submittedAtIso = new Date().toISOString();
   const input = validation.data;
 
-  const adminDb = getServerFirestore();
-  if (!adminDb) {
-    if (sender.isVerifiedSender) {
-      res.status(200).json({
-        ok: false,
-        saved: false,
-        needsVerifiedClientWrite: true,
-        docId,
-        referenceId,
-        identityType: sender.identityType,
-        isVerifiedSender: true,
-        verifiedAccountEmail: sender.verifiedAccountEmail,
+  // A guest cannot use the authenticated client-write fallback. Keep
+  // validated enquiries deliverable by email even during a storage outage.
+  const sendEmailOnly = async () => {
+    const result = await sendOwnerEnquiryNotification({
+      referenceId, input, sender, submittedAtIso, sentKeyCache: contactGuard.sentEmailCache,
+    });
+    if (result.status !== 'sent') {
+      console.warn('Contact storage and email unavailable', referenceId, result.status);
+      res.status(503).json({
+        ok: false, saved: false,
+        error: 'Unable to submit your enquiry. Please email krishnaladva25@gmail.com directly.',
       });
       return;
     }
+    contactGuard.recordSubmission(input, referenceId);
+    res.status(202).json({
+      ok: true, saved: false, emailOnly: true, referenceId,
+      identityType: sender.identityType, isVerifiedSender: sender.isVerifiedSender,
+      emailNotification: { status: result.status },
+    });
+  };
 
-    res.status(503).json({
-      ok: false,
-      saved: false,
-      code: 'backend-firestore-unavailable',
-      error:
-        'Guest enquiry storage is awaiting backend database access in this environment. Please sign in with Google below or email krishnaladva25@gmail.com directly.',
+  const adminDb = getServerFirestore();
+  if (!adminDb) {
+    if (!sender.isVerifiedSender) return sendEmailOnly();
+    res.status(200).json({
+      ok: false, saved: false, needsVerifiedClientWrite: true, docId, referenceId,
+      identityType: sender.identityType, isVerifiedSender: true,
+      verifiedAccountEmail: sender.verifiedAccountEmail,
     });
     return;
   }
@@ -327,36 +334,13 @@ app.post('/api/contact', async (req, res) => {
       updatedAt: FieldValue.serverTimestamp(),
     });
   } catch (error) {
-    if (isFirebaseIamOrCredentialError(error)) {
-      if (sender.isVerifiedSender) {
-        res.status(200).json({
-          ok: false,
-          saved: false,
-          needsVerifiedClientWrite: true,
-          docId,
-          referenceId,
-          identityType: sender.identityType,
-          isVerifiedSender: true,
-          verifiedAccountEmail: sender.verifiedAccountEmail,
-        });
-        return;
-      }
-
-      res.status(503).json({
-        ok: false,
-        saved: false,
-        code: 'backend-firestore-unavailable',
-        error:
-          'Guest enquiry storage is awaiting backend database permissions in this environment. Please sign in with Google below or email krishnaladva25@gmail.com directly.',
-      });
-      return;
+    if (!sender.isVerifiedSender || !isFirebaseIamOrCredentialError(error)) {
+      return sendEmailOnly();
     }
-
-    console.error('Failed to store contact message in Firestore:', error);
-    res.status(500).json({
-      ok: false,
-      saved: false,
-      error: 'Unable to save your enquiry right now. Please try again or email krishnaladva25@gmail.com directly.',
+    res.status(200).json({
+      ok: false, saved: false, needsVerifiedClientWrite: true, docId, referenceId,
+      identityType: sender.identityType, isVerifiedSender: true,
+      verifiedAccountEmail: sender.verifiedAccountEmail,
     });
     return;
   }
