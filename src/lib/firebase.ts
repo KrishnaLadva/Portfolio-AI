@@ -160,20 +160,18 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
   ).length;
 
   const isFullEnvConfig = requiredPresentCount === REQUIRED_VITE_FIREBASE_KEYS.length;
-  const envProjectId = projectIdRes.value;
-  const honorsEnv = isFullEnvConfig && (!envProjectId || envProjectId === bundledConfig.projectId || envProjectId === 'portfolioai-e12a6');
 
-  const hasAnyEnvConfig = REQUIRED_VITE_FIREBASE_KEYS.some((key) => presentEnvKeys.includes(key));
+  const hasAnyEnvConfig = requiredPresentCount > 0;
 
   let configSource: FirebaseConfigSource = 'applet-config-fallback';
-  if (honorsEnv) {
+  if (isFullEnvConfig) {
     configSource = 'env';
   } else if (hasAnyEnvConfig) {
     configSource = 'mixed';
   }
 
   const dbNormalization = normalizeFirestoreDatabaseId(databaseIdRes.value);
-  if (honorsEnv && dbNormalization.warning) {
+  if (isFullEnvConfig && dbNormalization.warning) {
     configWarnings.push(dbNormalization.warning);
   }
 
