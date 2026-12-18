@@ -46,6 +46,14 @@ interface ContactSectionProps {
   profile: ProfileData;
 }
 
+const ALERT_LABELS = {
+  sent: 'Accepted by email service',
+  pending: 'Pending',
+  failed: 'Failed',
+  not_configured: 'Not configured',
+  unknown: 'No status recorded',
+} satisfies Record<ContactEmailNotificationStatus | 'unknown', string>;
+
 const INITIAL_VALUES: ContactFormValues = {
   name: '',
   email: '',
@@ -185,6 +193,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
 
   // Admin Inbox UI state
   const [inboxFilter, setInboxFilter] = useState<AdminInboxTabFilter>('all');
+  const [alertFilter, setAlertFilter] = useState('all');
   const [purposeFilter, setPurposeFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -224,13 +233,16 @@ export default function ContactSection({ profile }: ContactSectionProps) {
 
   const filteredInbox = useMemo(() => {
     if (!isAdmin) return contactMessages;
-    return filterAdminInboxMessages({
+    const matching = filterAdminInboxMessages({
       messages: contactMessages,
       tab: inboxFilter,
       purposeFilter,
       searchQuery,
     });
-  }, [isAdmin, contactMessages, inboxFilter, purposeFilter, searchQuery]);
+    return alertFilter === 'all' ? matching : matching.filter(
+      (msg) => (msg.emailNotificationStatus ?? 'unknown') === alertFilter,
+    );
+  }, [isAdmin, contactMessages, inboxFilter, purposeFilter, searchQuery, alertFilter]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -546,12 +558,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                       {submittedInfo.isVerifiedSender
                         ? 'Google-verified sender (live tracking enabled below)'
                         : 'Guest enquiry'}
-                      {submittedInfo.emailNotificationStatus === 'sent' &&
-                        ' · Owner email notification sent'}
-                      {submittedInfo.emailNotificationStatus === 'not_configured' &&
-                        ' · Saved to inbox (email alerts awaiting server key)'}
-                      {submittedInfo.emailNotificationStatus === 'failed' &&
-                        ' · Saved to inbox (email alert delivery delayed)'}
+
                     </p>
                   </div>
                 </div>
@@ -955,6 +962,19 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                           ))}
                         </select>
                       </div>
+                  <label className="sm:col-span-12 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                    Owner email alerts
+                    <select
+                      value={alertFilter}
+                      onChange={(event) => setAlertFilter(event.target.value)}
+                      className="max-w-full rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3 py-2"
+                    >
+                      <option value="all">All statuses</option>
+                      {Object.entries(ALERT_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
                     </div>
 
                     <div
@@ -1014,7 +1034,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                   <Inbox className="mx-auto h-7 w-7 text-[#7e2853]" aria-hidden="true" />
                   <p className="mt-2 font-editorial text-lg font-semibold text-[#29212b]">
                     {isAdmin
-                      ? searchQuery.trim() || purposeFilter !== 'all'
+                      ? searchQuery.trim() || purposeFilter !== 'all' || alertFilter !== 'all'
                         ? 'No matching enquiries found'
                         : inboxFilter === 'all'
                           ? 'No active enquiries yet'
@@ -1050,6 +1070,15 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                               </span>
                               <StatusLabel status={msg.status} />
                               {isAdmin && <VerificationIdentityBadge msg={msg} />}
+                          {isAdmin && (
+                            <span className={`rounded px-2 py-1 text-xs font-semibold ${
+                              msg.emailNotificationStatus === 'sent' ? 'bg-[#c9ecd8]' :
+                              msg.emailNotificationStatus === 'failed' || msg.emailNotificationStatus === 'not_configured'
+                                ? 'bg-[#f6b7cb]' : 'bg-[#fff19e]'
+                            }`}>
+                              Email alert · {ALERT_LABELS[msg.emailNotificationStatus ?? 'unknown']}
+                            </span>
+                          )}
                               {msg.isImportant && (
                                 <span className="inline-flex items-center gap-1 rounded border border-[#29212b] bg-[#f6b7cb] px-2 py-0.5 text-[11px] font-semibold text-[#29212b]">
                                   <Star className="h-3 w-3 fill-[#7e2853] text-[#7e2853]" aria-hidden="true" />
@@ -1182,7 +1211,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                                 htmlFor={`reply-note-${msg.id}`}
                                 className="block text-xs font-semibold text-[#29212b]"
                               >
-                                Private Admin Note (admin-only — prefills Reply via Email)
+                                Private admin note (excluded from email replies)
                               </label>
                               <textarea
                                 id={`reply-note-${msg.id}`}
@@ -1195,7 +1224,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                                     [msg.id]: e.target.value,
                                   }))
                                 }
-                                placeholder="Write a private follow-up note or draft reply..."
+                                placeholder="Write a private follow-up note..."
                                 className="mt-1.5 w-full rounded-lg border border-[#29212b]/35 bg-white px-3 py-2 text-xs text-[#29212b] focus:border-[#7e2853] focus:outline-none"
                               />
                             </div>
@@ -1253,7 +1282,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                               </div>
 
                               <a
-                                href={buildAdminMailtoReplyHref(msg, profile.name, draftNote)}
+                                href={buildAdminMailtoReplyHref(msg, profile.name)}
                                 className="paper-btn-secondary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold"
                               >
                                 <Reply className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
