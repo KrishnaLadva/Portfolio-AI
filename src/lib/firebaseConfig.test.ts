@@ -108,6 +108,26 @@ test('resolveServerFirebaseTarget keeps bundled database paired with bundled pro
   assert.equal(customTarget.databaseId, '(default)');
 });
 
+test('KL Studio client and server select the same project from complete web settings', () => {
+  const env = {
+    VITE_FIREBASE_API_KEY: 'test-web-key',
+    VITE_FIREBASE_AUTH_DOMAIN: 'portfoliokl09.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'portfoliokl09',
+    VITE_FIREBASE_STORAGE_BUCKET: 'portfoliokl09.firebasestorage.app',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: '604759683221',
+    VITE_FIREBASE_APP_ID: '1:604759683221:web:test',
+  };
+  const { config, diagnostics } = resolveFirebaseConfigurationFromEnv(env);
+  assert.equal(diagnostics.configSource, 'env');
+  assert.equal(diagnostics.isValid, true);
+  assert.equal(config.apiKey, env.VITE_FIREBASE_API_KEY);
+  assert.equal(config.projectId, env.VITE_FIREBASE_PROJECT_ID);
+  assert.deepEqual(resolveServerFirebaseTarget(env), {
+    projectId: config.projectId,
+    databaseId: config.firestoreDatabaseId,
+  });
+});
+
 test('testConnection reaches Cloud Firestore without offline or config failure', async () => {
   const report = await testConnection();
   assert.equal(report.reachable, true, `Expected reachable Firestore, got: ${report.message}`);
