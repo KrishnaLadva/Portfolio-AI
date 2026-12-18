@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { Bell, Menu, X } from 'lucide-react';
+import { Bell, Menu, X, House, Smile, FolderCode, CodeXml, BriefcaseBusiness, BookOpen, PenLine, FileText, ArrowUpRight, Sparkles, Mail } from 'lucide-react';
+
+import { motion, useReducedMotion } from 'motion/react';
+
+const pins = [
+  [House, '#fff19e'], [Smile, '#f6b7cb'],
+  [FolderCode, '#bbdafa'], [CodeXml, '#c9ecd8'],
+  [BriefcaseBusiness, '#ffd3b0'], [BookOpen, '#dfd1fa'],
+  [PenLine, '#f6b7cb'], [FileText, '#fff19e'],
+  [Sparkles, '#dfd1fa'], [Mail, '#c9ecd8'],
+] as const;
 
 interface NavbarProps {
   brandName: string;
@@ -32,6 +42,7 @@ export default function Navbar({
   onNavigateSection,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
   const studioHref = isAuthenticated ? '#/dashboard' : '#/login';
   const studioLabel = isAuthenticated ? 'Dashboard' : 'PortfolioAI';
   const isStudioActive =
@@ -122,6 +133,8 @@ export default function Navbar({
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
+            id="portfolio-menu-toggle"
+            aria-controls={mobileMenuOpen ? 'portfolio-pins' : undefined}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#29212b] bg-white text-[#29212b] shadow-[2px_2px_0_#29212b] lg:hidden"
           >
@@ -130,43 +143,50 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Mobile & tablet navigation drawer */}
       {mobileMenuOpen && (
         <nav
+          id="portfolio-pins"
           aria-label="Mobile navigation"
-          className="border-t border-[#29212b] bg-[#fffaf0] px-4 py-4 lg:hidden"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setMobileMenuOpen(false);
+              document.getElementById('portfolio-menu-toggle')?.focus();
+            }
+          }}
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain border-y border-[#29212b] bg-[#fffaf0] p-4 shadow-xl lg:hidden"
+          style={{ backgroundImage: 'radial-gradient(#7e285324 1px, transparent 1px)', backgroundSize: '16px 16px' }}
         >
-          <div className="flex flex-col gap-3">
-            {NAV_LINKS.map((link) => {
-              const isBlogActive = isArticleView && link.href === '#blog';
+          <div className="mx-auto grid max-w-2xl grid-cols-2 gap-3 py-2 text-[#29212b]">
+            {[
+              ...NAV_LINKS,
+              { href: studioHref, label: isAuthenticated ? 'PortfolioAI Dashboard' : 'PortfolioAI Login / Sign Up' },
+              { href: '#contact', label: "Let's Connect" },
+            ].map(({ href, label }, i) => {
+              const [Icon, color] = pins[i] ?? [Sparkles, '#fff19e'];
+              const current = href === studioHref ? isStudioActive :
+                isArticleView ? href === '#blog' : (activeHash || '#top') === href;
               return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => handleLinkClick(e, link.href)}
-                  aria-current={isBlogActive ? 'page' : undefined}
-                  className={`py-1.5 text-base font-medium hover:text-[#7e2853] ${
-                    isBlogActive ? 'text-[#7e2853] font-semibold' : 'text-[#29212b]'
-                  }`}
+                <motion.a
+                  key={href}
+                  href={href}
+                  aria-current={current ? 'location' : undefined}
+                  onClick={(e) => handleLinkClick(e, href)}
+                  initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18, delay: reduceMotion ? 0 : i * 0.025 }}
+                  className="group relative rounded-xl border border-[#29212b] bg-white p-1 shadow-[3px_3px_0_#29212b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7e2853] motion-safe:transition-transform motion-safe:hover:-translate-y-1 motion-safe:active:scale-95"
                 >
-                  {link.label}
-                </a>
+                  {i % 3 === 0 && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-3 w-12 -translate-x-1/2 -rotate-6 border border-black/10 bg-[#f5deb3]/90" />}
+                  <span style={{ backgroundColor: color }} className="flex h-full min-h-24 flex-col justify-between gap-2 rounded-lg p-3">
+                    <span className="flex items-center justify-between" aria-hidden="true">
+                      <Icon className="size-6 -rotate-6 motion-safe:transition-transform motion-safe:group-hover:rotate-6" />
+                      {current ? <span className="rounded-full bg-[#7e2853] px-2 py-1 text-xs text-white">Here</span> : <ArrowUpRight size={18} />}
+                    </span>
+                    <span className="font-editorial text-lg font-semibold leading-tight [overflow-wrap:anywhere] sm:text-xl">{label}</span>
+                  </span>
+                </motion.a>
               );
             })}
-            <a
-              href={studioHref}
-              onClick={(e) => handleLinkClick(e, studioHref)}
-              className="py-1.5 text-base font-semibold text-[#7e2853]"
-            >
-              {isAuthenticated ? 'PortfolioAI Dashboard' : 'PortfolioAI Login / Sign Up'}
-            </a>
-            <a
-              href="#contact"
-              onClick={(e) => handleLinkClick(e, '#contact')}
-              className="mt-1 inline-flex items-center justify-center rounded-md border border-[#29212b] bg-[#fff19e] px-4 py-2.5 text-sm font-semibold text-[#29212b] shadow-[3px_3px_0_#29212b]"
-            >
-              Let&apos;s Connect
-            </a>
           </div>
         </nav>
       )}
