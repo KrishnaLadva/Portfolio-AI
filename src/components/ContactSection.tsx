@@ -69,6 +69,7 @@ interface SubmittedConfirmation {
   referenceId: string;
   identityType: 'google_verified' | 'guest_unverified';
   isVerifiedSender: boolean;
+  emailOnly?: boolean;
   emailNotificationStatus?: ContactEmailNotificationStatus;
 }
 
@@ -268,6 +269,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
         referenceId: result.referenceId,
         identityType: result.identityType,
         isVerifiedSender: result.isVerifiedSender,
+        emailOnly: result.emailOnly,
         emailNotificationStatus: result.emailNotificationStatus,
       });
 
@@ -548,16 +550,17 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                   />
                   <div className="space-y-1">
                     <p className="font-semibold">
-                      Thank you for reaching out! Your message has landed in my inbox. I&apos;ll get
-                      back to you soon.
+                      {submittedInfo.emailOnly
+                        ? 'Your message was accepted for email delivery to Krishna. Save your reference ID, as this enquiry won’t appear in the online inbox.'
+                        : 'Thank you for reaching out! Your message was saved in my inbox.'}
                     </p>
                     <p className="text-xs text-[#29212b]">
                       Reference ID:{' '}
                       <span className="font-mono font-bold">{submittedInfo.referenceId}</span>
-                      {' · '}
-                      {submittedInfo.isVerifiedSender
+                      {!submittedInfo.emailOnly && ' · '}
+                      {!submittedInfo.emailOnly && (submittedInfo.isVerifiedSender
                         ? 'Google-verified sender (live tracking enabled below)'
-                        : 'Guest enquiry'}
+                        : 'Guest enquiry')}
 
                     </p>
                   </div>
