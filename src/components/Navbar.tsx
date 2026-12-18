@@ -52,6 +52,12 @@ export default function Navbar({
     activeHash.startsWith('#/forgot-password') ||
     activeHash.startsWith('#/u/');
 
+  function isCurrent(href: string) {
+    if (isStudioActive) return href === studioHref;
+    if (isArticleView) return href === '#blog';
+    return (activeHash || '#top') === href;
+  }
+
   function handleLinkClick(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
     setMobileMenuOpen(false);
     if (onNavigateSection) {
@@ -62,46 +68,38 @@ export default function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#29212b] bg-[#fffaf0]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex flex-wrap max-w-[1280px] items-center justify-between gap-x-2 gap-y-1 px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line brand wordmark */}
         <a
           href="#top"
           onClick={(e) => handleLinkClick(e, '#top')}
-          className="font-editorial text-xl font-semibold tracking-tight text-[#29212b] whitespace-nowrap shrink-0 hover:text-[#7e2853] transition-colors"
+          className="group flex items-center gap-2 font-editorial text-xl font-semibold tracking-tight text-[#29212b] whitespace-nowrap shrink-0 hover:text-[#7e2853] transition-colors"
         >
-          {brandName}
+          <span aria-hidden="true" className="hidden size-8 -rotate-6 place-items-center rounded-lg border border-[#29212b] bg-[#f6b7cb] shadow-[2px_2px_0_#29212b] motion-safe:transition-transform motion-safe:group-hover:rotate-6 min-[380px]:grid">
+            <Sparkles size={19} />
+          </span>
+          <span className="bg-[linear-gradient(transparent_68%,#fff19e_68%)]">{brandName}</span>
         </a>
 
-        {/* Zone 2: Clean single-line text navigation links */}
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-3.5 xl:gap-4.5">
-          {NAV_LINKS.map((link) => {
-            const isBlogActive = isArticleView && link.href === '#blog';
+        <nav aria-label="Primary navigation" className="order-last hidden w-full justify-between gap-1.5 pt-2 lg:flex">
+          {[...NAV_LINKS, { href: studioHref, label: studioLabel }].map(({ href, label }, i) => {
+            const [Icon, color] = pins[i] ?? [Sparkles, '#fff19e'];
+            const current = isCurrent(href);
             return (
               <a
-                key={link.href}
-                href={link.href}
-                onClick={(e) => handleLinkClick(e, link.href)}
-                aria-current={isBlogActive ? 'page' : undefined}
-                className={`text-[13px] xl:text-sm font-medium transition-colors duration-150 hover:text-[#7e2853] hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 ${
-                  isBlogActive
-                    ? 'text-[#7e2853] underline underline-offset-4 font-semibold'
-                    : 'text-[#524656]'
-                }`}
+                key={href}
+                href={href}
+                onClick={(e) => handleLinkClick(e, href)}
+                aria-current={current ? 'location' : undefined}
+                style={{ backgroundColor: color }}
+                className={`group relative inline-flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#29212b] px-1.5 text-[13px] font-semibold text-[#29212b] shadow-[2px_2px_0_#29212b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#7e2853] motion-safe:transition-transform motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0.5 xl:gap-2 xl:text-sm ${current ? 'ring-2 ring-inset ring-white' : ''}`}
               >
-                {link.label}
+                {current && <span aria-hidden="true" className="absolute -top-1.5 left-1/2 h-3 w-9 -translate-x-1/2 -rotate-6 border border-black/15 bg-[#f5deb3]/95" />}
+                <Icon aria-hidden="true" size={16} className="motion-safe:transition-transform motion-safe:group-hover:-rotate-12" />
+                {label}
               </a>
             );
           })}
-          <a
-            href={studioHref}
-            onClick={(e) => handleLinkClick(e, studioHref)}
-            aria-current={isStudioActive ? 'page' : undefined}
-            className={`text-[13px] xl:text-sm font-semibold transition-colors duration-150 hover:text-[#7e2853] hover:underline hover:underline-offset-4 whitespace-nowrap shrink-0 ${
-              isStudioActive ? 'text-[#7e2853] underline underline-offset-4' : 'text-[#29212b]'
-            }`}
-          >
-            {studioLabel}
-          </a>
         </nav>
 
         {/* Zone 3: Admin Notification Bell + Primary Let's Connect CTA */}
@@ -136,7 +134,7 @@ export default function Navbar({
             id="portfolio-menu-toggle"
             aria-controls={mobileMenuOpen ? 'portfolio-pins' : undefined}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#29212b] bg-white text-[#29212b] shadow-[2px_2px_0_#29212b] lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#29212b] bg-[#fff19e] text-[#29212b] shadow-[2px_2px_0_#29212b] motion-safe:transition-transform motion-safe:active:scale-90 lg:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -163,8 +161,7 @@ export default function Navbar({
               { href: '#contact', label: "Let's Connect" },
             ].map(({ href, label }, i) => {
               const [Icon, color] = pins[i] ?? [Sparkles, '#fff19e'];
-              const current = href === studioHref ? isStudioActive :
-                isArticleView ? href === '#blog' : (activeHash || '#top') === href;
+              const current = isCurrent(href);
               return (
                 <motion.a
                   key={href}
