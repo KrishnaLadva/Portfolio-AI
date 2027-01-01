@@ -182,7 +182,7 @@ test('integrations status is honest and blocks unconfirmed actions and SSRF meta
 
   const partialStatus = getIntegrationsStatus({
     RESEND_API_KEY: 're_test',
-    N8N_WEBHOOK_URL: 'https://n8n.example.com/webhook/abc',
+    KL_TOOLS_N8N_WEBHOOK_URL: 'https://n8n.example.com/webhook/abc',
     GOOGLE_OAUTH_CLIENT_ID: 'client-id.apps.googleusercontent.com',
   });
   assert.equal(partialStatus.find((i) => i.id === 'resend')?.status, 'configured');
