@@ -1,3 +1,4 @@
+import { mountAutomation } from './server/automationRoutes.ts';
 import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
@@ -47,6 +48,10 @@ let githubActivityCache: { expiresAt: number; payload: GitHubActivityPayload } |
 
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
+mountAutomation(app, () => {
+  if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === "MY_GEMINI_API_KEY") return null;
+  return getGeminiClient();
+});
 
 function getClientIp(req: express.Request): string {
   return req.ip || req.socket.remoteAddress || 'unknown';

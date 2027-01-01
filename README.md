@@ -90,7 +90,8 @@ Deploy updated [`firestore.rules`](firestore.rules) to `portfoliokl09` (`(defaul
 - Widened `automation_runs.automationType` enum covering all 12 KL Automate tools + `workflow`
 
 Optional server-side env vars (never prefix `VITE_`):
-- `N8N_WEBHOOK_URL` & `N8N_WEBHOOK_SECRET`
+- `N8N_WEBHOOK_URL` and `N8N_WEBHOOK_SECRET` connect the contact form to [the delivery workflow](workflows/kl-smart-enquiry.json). Use the published HTTPS URL ending in `/webhook/kl-smart-enquiry` and the same private `X-Webhook-Secret` value in both services. Check Render logs for `n8n enquiry` after submitting a test contact.
+- `KL_TOOLS_N8N_WEBHOOK_URL` and `KL_TOOLS_N8N_WEBHOOK_SECRET` are optional for a separate general workflow accepting `X-Webhook-Secret`. Leave these unset for contact-only setups. The general webhook and outbound email actions require an admin account and explicit confirmation.
 - `GOOGLE_OAUTH_CLIENT_ID`
 - `AUTOMATION_TIMEOUT_MS` (recommended `45000`)
 

@@ -29,7 +29,7 @@ export function getIntegrationsStatus(
 ): IntegrationDescriptor[] {
   const hasGoogleOAuthClient = Boolean(env.GOOGLE_OAUTH_CLIENT_ID?.trim());
   const hasResend = Boolean(env.RESEND_API_KEY?.trim());
-  const hasN8nWebhook = isValidConfiguredWebhookUrl(env.N8N_WEBHOOK_URL);
+  const hasN8nWebhook = isValidConfiguredWebhookUrl(env.KL_TOOLS_N8N_WEBHOOK_URL);
 
   return [
     {
@@ -54,11 +54,11 @@ export function getIntegrationsStatus(
       authType: 'server_webhook',
       description: 'Forward approved automation outputs to your self-hosted or cloud n8n webhook URL configured strictly on the server.',
       capabilities: ['Dispatch confirmed JSON payload to n8n'],
-      requiredEnvVars: ['N8N_WEBHOOK_URL', 'N8N_WEBHOOK_SECRET (optional)'],
+      requiredEnvVars: ['KL_TOOLS_N8N_WEBHOOK_URL', 'KL_TOOLS_N8N_WEBHOOK_SECRET (optional)'],
       requiresConfirmationBeforeAction: true,
       setupInstructions: hasN8nWebhook
         ? 'Webhook target is configured server-side. Dispatch requires explicit confirmation.'
-        : 'Set N8N_WEBHOOK_URL (https://...) in server environment variables (never exposed to browser).',
+        : 'Set KL_TOOLS_N8N_WEBHOOK_URL (https://...) in server environment variables (never exposed to browser).',
     },
     {
       id: 'gmail',
@@ -218,15 +218,15 @@ export async function dispatchConfirmedN8nWebhook(params: {
     return { ok: false, status: 400, error: 'Explicit user confirmation is required before triggering n8n.' };
   }
 
-  const url = (params.webhookUrl ?? process.env.N8N_WEBHOOK_URL ?? '').trim();
+  const url = (params.webhookUrl ?? process.env.KL_TOOLS_N8N_WEBHOOK_URL ?? '').trim();
   if (!isValidConfiguredWebhookUrl(url)) {
-    return { ok: false, status: 503, error: 'n8n webhook is not configured on the server (set N8N_WEBHOOK_URL).' };
+    return { ok: false, status: 503, error: 'n8n webhook is not configured on the server (set KL_TOOLS_N8N_WEBHOOK_URL).' };
   }
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const secret = (params.webhookSecret ?? process.env.N8N_WEBHOOK_SECRET ?? '').trim();
+  const secret = (params.webhookSecret ?? process.env.KL_TOOLS_N8N_WEBHOOK_SECRET ?? '').trim();
   if (secret) {
-    headers['X-KL-Webhook-Secret'] = secret;
+    headers['X-Webhook-Secret'] = secret;
   }
 
   const fetchFn = params.fetchFn ?? fetch;
@@ -235,6 +235,7 @@ export async function dispatchConfirmedN8nWebhook(params: {
   const timer = setTimeout(() => ac.abort(), INTEGRATION_TIMEOUT_MS);
   try {
     const resp = await fetchFn(url, {
+      redirect: "error",
       method: 'POST',
       signal: ac.signal,
       headers,
