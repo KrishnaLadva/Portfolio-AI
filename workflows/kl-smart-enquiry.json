@@ -1,0 +1,52 @@
+{
+  "name": "KL Smart Enquiry Automation",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "Portfolio",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kl-smart-enquiry",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "check",
+      "name": "Check delivery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { referenceId, event, emailStatus, storage } = $input.first().json.body;\nif (event !== 'contact.received' || !/^ENQ-[A-Z0-9-]+$/i.test(referenceId)) throw new Error('Invalid contact event');\nconst actions = [];\nif (emailStatus !== 'sent') actions.push('Check owner notification');\nif (storage === 'email-only') actions.push('Check Firestore');\nif (storage === 'client') actions.push('Confirm client saved enquiry');\nreturn [{json:{referenceId, storage, emailStatus, review:actions.length > 0, actions}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Portfolio": {
+      "main": [
+        [
+          {
+            "node": "Check delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
