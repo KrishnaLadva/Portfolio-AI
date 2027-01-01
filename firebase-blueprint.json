@@ -622,6 +622,21 @@
           "description": "Sanitized delivery diagnostic when email sending fails.",
           "maxLength": 300
         },
+        "aiConsent": {
+          "type": "boolean",
+          "description": "Explicit visitor consent allowing AI triage summary generation."
+        },
+        "aiCategory": {
+          "type": "string",
+          "description": "AI-assigned enquiry category when visitor gave consent.",
+          "enum": ["job", "internship", "collaboration", "freelance", "general"],
+          "maxLength": 30
+        },
+        "aiSummary": {
+          "type": "string",
+          "description": "Short objective AI triage summary generated only with explicit visitor consent.",
+          "maxLength": 400
+        },
         "message": {
           "type": "string",
           "description": "Inquiry message body.",
@@ -766,6 +781,126 @@
         "updatedBy",
         "updatedAt"
       ]
+    },
+    "AutomationRun": {
+      "title": "AutomationRun",
+      "description": "Execution metadata for Krishna's Automation Lab runs; input/output stored only when consentToStorePayload is true.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "automationType": {
+          "type": "string",
+          "enum": [
+            "email",
+            "classify",
+            "summarize",
+            "content",
+            "planner",
+            "workflow",
+            "email-assistant",
+            "resume-analyzer",
+            "interview-coach",
+            "document-summarizer",
+            "workflow-builder-ai",
+            "meeting-assistant",
+            "research-assistant",
+            "code-explainer",
+            "task-planner",
+            "prompt-optimizer",
+            "csv-data-analyzer",
+            "enquiry-classifier"
+          ]
+        },
+        "executionStatus": {
+          "type": "string",
+          "enum": ["success", "error"]
+        },
+        "executionTime": {
+          "type": "integer"
+        },
+        "consentToStorePayload": {
+          "type": "boolean"
+        },
+        "inputText": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "outputPayload": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "runId",
+        "userId",
+        "automationType",
+        "executionStatus",
+        "executionTime",
+        "consentToStorePayload",
+        "createdAt"
+      ]
+    },
+    "KLWorkflow": {
+      "title": "KLWorkflow",
+      "description": "User-owned saved visual DAG workflow graph for KL Automate.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 400 },
+        "nodes": { "type": "array", "minItems": 1, "maxItems": 15 },
+        "edges": { "type": "array", "maxItems": 25 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "nodes", "edges", "createdAt", "updatedAt"]
+    },
+    "KLUserPreferences": {
+      "title": "KLUserPreferences",
+      "description": "Private owner-only tool favourites and default consent settings for KL Automate.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "favoriteToolIds": { "type": "array", "maxItems": 12 },
+        "defaultConsentToSave": { "type": "boolean" },
+        "defaultTone": { "type": "string", "maxLength": 30 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "favoriteToolIds", "defaultConsentToSave", "defaultTone", "updatedAt"]
+    },
+    "KLErrorReport": {
+      "title": "KLErrorReport",
+      "description": "Sanitized server-written API error telemetry readable strictly by admins.",
+      "type": "object",
+      "properties": {
+        "errorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toolId": { "type": "string", "maxLength": 50 },
+        "statusCode": { "type": "integer" },
+        "code": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "maxLength": 260 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["errorId", "toolId", "statusCode", "code", "message", "createdAt"]
     }
   },
   "firestore": {
@@ -812,6 +947,22 @@
     "/portfolio_config/{docId}": {
       "schema": { "$ref": "#/entities/PortfolioConfig" },
       "description": "Non-PII public showcase overrides editable only by the authenticated portfolio admin."
+    },
+    "/automation_runs/{runId}": {
+      "schema": { "$ref": "#/entities/AutomationRun" },
+      "description": "Execution history for Automation Lab & KL Automate runs; users can read/delete only their own records and admins can read for analytics."
+    },
+    "/kl_workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/KLWorkflow" },
+      "description": "Saved visual workflows strictly scoped to owner account (admin read-only)."
+    },
+    "/kl_user_preferences/{userId}": {
+      "schema": { "$ref": "#/entities/KLUserPreferences" },
+      "description": "Private user preferences and favourite KL Automate tool IDs."
+    },
+    "/kl_error_reports/{errorId}": {
+      "schema": { "$ref": "#/entities/KLErrorReport" },
+      "description": "Sanitized server-generated API error reports accessible only to admins."
     }
   }
 }

@@ -12,10 +12,10 @@ interface AICreativeLabProps {
 }
 
 const ROLE_OPTIONS = [
+  'Aspiring AI Automation Specialist',
   'Aspiring AI Software Engineer',
   'Junior Software / Full-Stack Developer',
   'AI Application Developer (Gemini & Python)',
-  'Frontend Developer with Product Instincts',
 ];
 
 interface DiscoveryBrief {

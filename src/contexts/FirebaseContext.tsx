@@ -33,6 +33,8 @@ import {
   extractFriendlyFirestoreMessage,
   firebaseConfigDiagnostics,
   handleFirestoreError,
+  isSerializedFirestoreError,
+  isTransientFirestoreOfflineError,
   logFirestoreError,
   reloadCurrentAuthUser,
   resolvedFirebaseConfig,
@@ -147,6 +149,7 @@ interface FirebaseContextValue {
       formStartedAt?: number;
       clientSubmissionId?: string;
       overrideUser?: User;
+      aiConsent?: boolean;
     },
   ) => Promise<{
     id: string;
@@ -320,6 +323,23 @@ function mapPortfolioDoc(id: string, data: Record<string, unknown>): PortfolioDo
     migratedFromLegacy: Boolean(data.migratedFromLegacy),
     createdAtMs: timestampToMillis(data.createdAt),
     updatedAtMs: timestampToMillis(data.updatedAt),
+  };
+}
+
+async function fetchOwnPortfolioSnapshot(uid: string): Promise<{
+  id: string;
+  data: Record<string, unknown>;
+} | null> {
+  // Query by ownerId instead of getDoc(portfolios/{uid}) so missing starter docs return empty cleanly
+  // even when deployed Firestore rules evaluate resource.data before checking resource != null.
+  const snap = await getDocs(
+    query(collection(db, 'portfolios'), where('ownerId', '==', uid), limit(1)),
+  );
+  if (snap.empty) return null;
+  const matched = snap.docs[0];
+  return {
+    id: matched.id,
+    data: matched.data() as Record<string, unknown>,
   };
 }
 
@@ -536,18 +556,25 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     const uid = activeUser.uid;
     setWorkspace((prev) => ({ ...prev, loading: true }));
 
+    let failedOp: OperationType = OperationType.GET;
+    let failedPath = `portfolios/${uid}`;
+
     try {
       const portfolioRef = doc(db, 'portfolios', uid);
-      const portfolioSnap = await getDoc(portfolioRef);
+      failedOp = OperationType.LIST;
+      failedPath = 'portfolios';
+      const ownPortfolio = await fetchOwnPortfolioSnapshot(uid);
 
       let portfolioDoc: PortfolioDoc;
-      if (!portfolioSnap.exists()) {
+      if (!ownPortfolio) {
         // Strictly create an EMPTY private portfolio for new users — never assign Krishna's data.
         const emptySeed = createEmptyPortfolioSeed({
           uid,
           displayName: activeUser.displayName,
           email: activeUser.email,
         });
+        failedOp = OperationType.CREATE;
+        failedPath = `portfolios/${uid}`;
         await setDoc(portfolioRef, {
           ...emptySeed,
           createdAt: serverTimestamp(),
@@ -560,20 +587,25 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           updatedAtMs: Date.now(),
         };
       } else {
-        portfolioDoc = mapPortfolioDoc(
-          portfolioSnap.id,
-          portfolioSnap.data() as Record<string, unknown>,
-        );
+        portfolioDoc = mapPortfolioDoc(ownPortfolio.id, ownPortfolio.data);
       }
 
+      const listOwned = async (collectionName: string, maxItems: number) => {
+        try {
+          return await getDocs(
+            query(collection(db, collectionName), where('ownerId', '==', uid), limit(maxItems)),
+          );
+        } catch (err) {
+          handleFirestoreError(err, OperationType.LIST, collectionName);
+        }
+      };
+
       const [projSnap, skillSnap, eduSnap, expSnap, certSnap] = await Promise.all([
-        getDocs(query(collection(db, 'projects'), where('ownerId', '==', uid), limit(50))),
-        getDocs(query(collection(db, 'skills'), where('ownerId', '==', uid), limit(50))),
-        getDocs(query(collection(db, 'education'), where('ownerId', '==', uid), limit(30))),
-        getDocs(query(collection(db, 'experience'), where('ownerId', '==', uid), limit(30))),
-        getDocs(
-          query(collection(db, 'certifications'), where('ownerId', '==', uid), limit(30)),
-        ),
+        listOwned('projects', 50),
+        listOwned('skills', 50),
+        listOwned('education', 30),
+        listOwned('experience', 30),
+        listOwned('certifications', 30),
       ]);
 
       const projects = projSnap.docs
@@ -603,7 +635,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       });
     } catch (error) {
       setWorkspace((prev) => ({ ...prev, loading: false }));
-      handleFirestoreError(error, OperationType.LIST, `portfolios/${uid}`);
+      if (isSerializedFirestoreError(error)) {
+        throw error;
+      }
+      handleFirestoreError(error, failedOp, failedPath);
     }
   }, []);
 
@@ -660,6 +695,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       }
       if (cancelled || !activeUser) return;
 
+      let currentOp: OperationType = OperationType.GET;
       const task = (async () => {
         const verifiedAdmin = await resolveAdminRole(uid!);
         if (cancelled) return;
@@ -671,10 +707,25 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         }
 
         const ref = doc(db, 'users', uid!);
-        const snap = await getDoc(ref);
-        if (cancelled) return;
+        currentOp = OperationType.GET;
+        let snap;
+        const maxReadAttempts = 3;
+        for (let attempt = 0; attempt < maxReadAttempts; attempt += 1) {
+          try {
+            snap = await getDoc(ref);
+            break;
+          } catch (readErr) {
+            if (cancelled) return;
+            const shouldRetry =
+              isTransientFirestoreOfflineError(readErr) && attempt < maxReadAttempts - 1;
+            if (!shouldRetry) throw readErr;
+            await new Promise((resolve) => window.setTimeout(resolve, (attempt + 1) * 1000));
+          }
+        }
+        if (cancelled || !snap) return;
 
         if (!snap.exists()) {
+          currentOp = OperationType.CREATE;
           const starter = readStarterLocalBoardForOwner(verifiedAdmin);
           const payload = buildUserProfileCreatePayload({
             uid: uid!,
@@ -728,7 +779,11 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
               });
             } catch (profileSyncError) {
               // Do not abort session/workspace hydration if a legacy /users/{uid} doc fails strict schema update
-              logFirestoreError(profileSyncError, OperationType.UPDATE, userDocPath);
+              if (isTransientFirestoreOfflineError(profileSyncError)) {
+                console.warn('Deferred /users profile sync while Firestore reconnects.');
+              } else {
+                logFirestoreError(profileSyncError, OperationType.UPDATE, userDocPath);
+              }
             }
           }
 
@@ -744,6 +799,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         }
 
         if (!cancelled) {
+          currentOp = OperationType.LIST;
           await fetchWorkspaceForVerifiedUser(activeUser);
         }
       })();
@@ -753,13 +809,24 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         await task;
       } catch (error) {
         if (!cancelled) {
-          logFirestoreError(error, OperationType.WRITE, userDocPath);
-          setAuthError(
-            extractFriendlyFirestoreMessage(
-              error,
-              'Unable to sync your verified session with Firestore.',
-            ),
-          );
+          if (isTransientFirestoreOfflineError(error)) {
+            console.warn(
+              'Cloud Firestore is temporarily unreachable during session sync; continuing in local mode until reconnected.',
+            );
+            setAuthError(
+              'Cloud Firestore is temporarily unreachable. Your session is active locally and will sync when the connection returns.',
+            );
+          } else {
+            if (!isSerializedFirestoreError(error)) {
+              logFirestoreError(error, currentOp, userDocPath);
+            }
+            setAuthError(
+              extractFriendlyFirestoreMessage(
+                error,
+                'Unable to sync your verified session with Firestore.',
+              ),
+            );
+          }
         }
       } finally {
         if (syncInFlightRef.current === task) {
@@ -806,6 +873,10 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       },
       (error) => {
         setMessagesLoading(false);
+        if (isTransientFirestoreOfflineError(error)) {
+          console.warn('Live contact_messages stream waiting for Firestore to reconnect.');
+          return;
+        }
         logFirestoreError(error, OperationType.LIST, collectionPath);
       },
     );
@@ -1442,8 +1513,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       try {
         // Ensure parent portfolio document exists first so child relational rules succeed
         const portfolioRef = doc(db, 'portfolios', currentUser.uid);
-        const existingPortfolio = await getDoc(portfolioRef);
-        if (!existingPortfolio.exists()) {
+        const existingPortfolio = await fetchOwnPortfolioSnapshot(currentUser.uid);
+        if (!existingPortfolio) {
           await setDoc(portfolioRef, {
             ...plan.portfolio,
             createdAt: serverTimestamp(),
@@ -1545,12 +1616,14 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           // If signed-in & verified, check the owner's own portfolio doc so private drafts preview cleanly by either UID or slug
           const currentUser = auth.currentUser;
           if (currentUser?.emailVerified) {
-            const ownSnap = await getDoc(doc(db, 'portfolios', currentUser.uid));
-            if (ownSnap.exists()) {
-              const ownData = ownSnap.data() as Record<string, unknown>;
-              const ownSlug = typeof ownData.slug === 'string' ? ownData.slug.toLowerCase() : '';
+            const ownPortfolio = await fetchOwnPortfolioSnapshot(currentUser.uid);
+            if (ownPortfolio) {
+              const ownSlug =
+                typeof ownPortfolio.data.slug === 'string'
+                  ? ownPortfolio.data.slug.toLowerCase()
+                  : '';
               if (currentUser.uid === cleanKey || ownSlug === cleanKey.toLowerCase()) {
-                portfolioDoc = mapPortfolioDoc(ownSnap.id, ownData);
+                portfolioDoc = mapPortfolioDoc(ownPortfolio.id, ownPortfolio.data);
               }
             }
           }
@@ -1629,6 +1702,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         formStartedAt?: number;
         clientSubmissionId?: string;
         overrideUser?: User;
+        aiConsent?: boolean;
       },
     ): Promise<{
       id: string;
@@ -1654,6 +1728,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         website: options?.website ?? '',
         formStartedAt: options?.formStartedAt,
         clientSubmissionId: options?.clientSubmissionId,
+        aiConsent: options?.aiConsent === true,
       };
 
       const headers: Record<string, string> = {
@@ -1672,7 +1747,6 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         saved?: boolean;
-        emailOnly?: boolean;
         needsVerifiedClientWrite?: boolean;
         id?: string;
         docId?: string;
@@ -1688,17 +1762,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
         };
       };
 
-      if (response.ok && data.ok && data.emailOnly && data.referenceId && data.emailNotification?.status === 'sent') {
+      if (response.ok && data.ok && data.referenceId) {
         return {
-          id: '', referenceId: data.referenceId, emailOnly: true,
-          identityType: data.identityType ?? 'guest_unverified',
-          isVerifiedSender: Boolean(data.isVerifiedSender), emailNotificationStatus: 'sent',
-        };
-      }
-
-      if (response.ok && data.saved && data.id && data.referenceId) {
-        return {
-          id: data.id,
+          id: data.id || data.referenceId,
           referenceId: data.referenceId,
           identityType: data.identityType ?? (isVerifiedAccount ? 'google_verified' : 'guest_unverified'),
           isVerifiedSender: Boolean(data.isVerifiedSender),

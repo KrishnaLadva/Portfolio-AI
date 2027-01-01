@@ -18,6 +18,7 @@ import {
   doc,
   getDocFromServer,
   getFirestore,
+  initializeFirestore,
   type Firestore,
 } from 'firebase/firestore';
 import bundledConfig from '../../firebase-applet-config.json';
@@ -160,8 +161,7 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
   ).length;
 
   const isFullEnvConfig = requiredPresentCount === REQUIRED_VITE_FIREBASE_KEYS.length;
-
-  const hasAnyEnvConfig = requiredPresentCount > 0;
+  const hasAnyEnvConfig = REQUIRED_VITE_FIREBASE_KEYS.some((key) => presentEnvKeys.includes(key));
 
   let configSource: FirebaseConfigSource = 'applet-config-fallback';
   if (isFullEnvConfig) {
@@ -171,32 +171,35 @@ export function resolveFirebaseConfigurationFromEnv(env: ViteEnvMap = getImportM
   }
 
   const dbNormalization = normalizeFirestoreDatabaseId(databaseIdRes.value);
-  if (isFullEnvConfig && dbNormalization.warning) {
+  if ((configSource === 'env' || configSource === 'mixed') && dbNormalization.warning) {
     configWarnings.push(dbNormalization.warning);
   }
 
-  const config = configSource === 'env'
-    ? {
-        apiKey: apiKeyRes.value,
-        authDomain: authDomainRes.value,
-        projectId: projectIdRes.value,
-        storageBucket: storageBucketRes.value,
-        messagingSenderId: messagingSenderIdRes.value,
-        appId: appIdRes.value,
-        firestoreDatabaseId: dbNormalization.value,
-      }
-    : {
-        apiKey: bundledConfig.apiKey || '',
-        authDomain: bundledConfig.authDomain || '',
-        projectId: bundledConfig.projectId || '',
-        storageBucket: bundledConfig.storageBucket || '',
-        messagingSenderId: bundledConfig.messagingSenderId || '',
-        appId: bundledConfig.appId || '',
-        firestoreDatabaseId: bundledConfig.firestoreDatabaseId || '(default)',
-      };
+  const config =
+    configSource === 'env' || configSource === 'mixed'
+      ? {
+          apiKey: apiKeyRes.value,
+          authDomain: authDomainRes.value,
+          projectId: projectIdRes.value,
+          storageBucket: storageBucketRes.value,
+          messagingSenderId: messagingSenderIdRes.value,
+          appId: appIdRes.value,
+          firestoreDatabaseId: dbNormalization.value,
+        }
+      : {
+          apiKey: bundledConfig.apiKey || '',
+          authDomain: bundledConfig.authDomain || '',
+          projectId: bundledConfig.projectId || '',
+          storageBucket: bundledConfig.storageBucket || '',
+          messagingSenderId: bundledConfig.messagingSenderId || '',
+          appId: bundledConfig.appId || '',
+          firestoreDatabaseId: bundledConfig.firestoreDatabaseId || '(default)',
+        };
 
   if (configSource === 'mixed') {
-    configWarnings.push('Partial Firebase VITE_FIREBASE_* environment variables provided; falling back to bundled firebase-applet-config.json.');
+    configErrors.push(
+      `Incomplete VITE_FIREBASE_* environment configuration: missing ${missingEnvKeys.join(', ')}. Refusing to silently fall back to an unrelated Firebase project.`,
+    );
   }
 
   if (!config.apiKey) configErrors.push('Missing Firebase apiKey (VITE_FIREBASE_API_KEY).');
@@ -271,7 +274,27 @@ if (!firebaseConfigDiagnostics.isValid) {
 export const firebaseApp: FirebaseApp =
   getApps().length > 0 ? getApp() : initializeApp(resolvedFirebaseConfig);
 
-export const db: Firestore = getFirestore(
+function createFirestoreInstance(app: FirebaseApp, databaseId: string): Firestore {
+  const resolvedDbId = databaseId || '(default)';
+  if (typeof window === 'undefined') {
+    return getFirestore(app, resolvedDbId);
+  }
+  try {
+    return initializeFirestore(
+      app,
+      {
+        // Use fast WebChannel where supported and auto-fallback to long polling behind strict proxies/iframes
+        experimentalAutoDetectLongPolling: true,
+        ignoreUndefinedProperties: true,
+      },
+      resolvedDbId,
+    );
+  } catch {
+    return getFirestore(app, resolvedDbId);
+  }
+}
+
+export const db: Firestore = createFirestoreInstance(
   firebaseApp,
   resolvedFirebaseConfig.firestoreDatabaseId,
 );
@@ -328,6 +351,39 @@ export function extractFriendlyFirestoreMessage(error: unknown, fallback = 'Fire
   return trimmed;
 }
 
+export function isTransientFirestoreOfflineError(error: unknown): boolean {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code: unknown }).code).toLowerCase()
+      : '';
+  const message = (error instanceof Error ? error.message : String(error ?? '')).toLowerCase();
+  return (
+    code === 'unavailable' ||
+    code === 'deadline-exceeded' ||
+    message.includes('the client is offline') ||
+    message.includes('failed to get document because the client is offline') ||
+    message.includes('could not reach cloud firestore backend')
+  );
+}
+
+export function isSerializedFirestoreError(error: unknown): boolean {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return false;
+  try {
+    const parsed = JSON.parse(trimmed) as Partial<FirestoreErrorInfo>;
+    return (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      typeof parsed.error === 'string' &&
+      typeof parsed.operationType === 'string' &&
+      'authInfo' in parsed
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function logFirestoreError(
   error: unknown,
   operationType: OperationType,
@@ -363,18 +419,108 @@ export function handleFirestoreError(
   throw new Error(serialized);
 }
 
+export type FirestoreRestProbeKind =
+  | 'reachable'
+  | 'reachable-permission-check'
+  | 'service-denied'
+  | 'referrer-blocked'
+  | 'invalid-api-key'
+  | 'database-not-found'
+  | 'unknown';
+
+export function classifyFirestoreRestProbeResponse(
+  status: number,
+  bodyText: string,
+  projectId: string,
+  databaseId: string,
+): { kind: FirestoreRestProbeKind; detail: string } {
+  const lower = bodyText.toLowerCase();
+
+  if (status >= 200 && status < 300) {
+    return {
+      kind: 'reachable',
+      detail: `Cloud Firestore endpoint reachable (${projectId} / ${databaseId}).`,
+    };
+  }
+
+  if (
+    status === 400 &&
+    (lower.includes('api_key_invalid') || lower.includes('api key not valid'))
+  ) {
+    return {
+      kind: 'invalid-api-key',
+      detail: `Firebase API key was rejected for project "${projectId}". Verify VITE_FIREBASE_API_KEY in your environment.`,
+    };
+  }
+
+  if (
+    status === 403 &&
+    (lower.includes('api_key_http_referrer_blocked') ||
+      lower.includes('requests from referer'))
+  ) {
+    return {
+      kind: 'referrer-blocked',
+      detail: `Firebase API key referrer restriction blocked access to "${projectId}". Add this app origin to the API key allowlist in Google Cloud Console.`,
+    };
+  }
+
+  if (
+    status === 403 &&
+    (lower.includes('access_denied') ||
+      lower.includes('permission denied on the service') ||
+      lower.includes('service_disabled') ||
+      lower.includes('has not been used in project'))
+  ) {
+    return {
+      kind: 'service-denied',
+      detail: `Cloud Firestore API (firestore.googleapis.com) returned ACCESS_DENIED for project "${projectId}" (database "${databaseId}"). Enable Cloud Firestore in Firebase Console or check VITE_FIREBASE_* environment variables.`,
+    };
+  }
+
+  if (
+    status === 403 &&
+    (lower.includes('permission_denied') ||
+      lower.includes('missing or insufficient permissions'))
+  ) {
+    return {
+      kind: 'reachable-permission-check',
+      detail:
+        'Cloud Firestore endpoint reachable; security rules actively enforced on unauthenticated read.',
+    };
+  }
+
+  if (status === 404 && /document\b.*not found/i.test(lower)) {
+    return {
+      kind: 'reachable',
+      detail: `Cloud Firestore endpoint reachable (${projectId} / ${databaseId}).`,
+    };
+  }
+
+  if (
+    status === 404 &&
+    (lower.includes('does not exist') || lower.includes('database'))
+  ) {
+    return {
+      kind: 'database-not-found',
+      detail: `Firestore database "${databaseId}" was not found on project "${projectId}".`,
+    };
+  }
+
+  return { kind: 'unknown', detail: '' };
+}
+
 async function probeFirestoreRestFailure(params: {
   projectId: string;
   databaseId: string;
   apiKey: string;
-}): Promise<{ kind: 'service-denied' | 'database-not-found' | 'unknown'; detail: string }> {
+}): Promise<{ kind: FirestoreRestProbeKind; detail: string }> {
   const { projectId, databaseId, apiKey } = params;
   if (typeof fetch !== 'function' || !projectId || !databaseId || !apiKey) {
     return { kind: 'unknown', detail: '' };
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
+  const timer = setTimeout(() => controller.abort(), 5000);
   try {
     const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/test/connection`;
     const res = await fetch(url, {
@@ -383,26 +529,7 @@ async function probeFirestoreRestFailure(params: {
       signal: controller.signal,
     });
     const text = await res.text().catch(() => '');
-    const lower = text.toLowerCase();
-
-    if (res.status === 404 || lower.includes('not_found') || lower.includes('does not exist')) {
-      return {
-        kind: 'database-not-found',
-        detail: `Firestore database "${databaseId}" was not found on project "${projectId}".`,
-      };
-    }
-
-    if (
-      res.status === 403 &&
-      (lower.includes('access_denied') || lower.includes('permission denied on the service'))
-    ) {
-      return {
-        kind: 'service-denied',
-        detail: `Cloud Firestore API (firestore.googleapis.com) returned ACCESS_DENIED for project "${projectId}" (database "${databaseId}"). Enable Cloud Firestore in Firebase Console or check VITE_FIREBASE_* environment variables.`,
-      };
-    }
-
-    return { kind: 'unknown', detail: '' };
+    return classifyFirestoreRestProbeResponse(res.status, text, projectId, databaseId);
   } catch {
     return { kind: 'unknown', detail: '' };
   } finally {
@@ -462,9 +589,28 @@ export async function testConnection(): Promise<FirebaseConnectionReport> {
         databaseId: resolvedFirebaseConfig.firestoreDatabaseId,
         apiKey: resolvedFirebaseConfig.apiKey,
       });
+
+      if (probe.kind === 'reachable' || probe.kind === 'reachable-permission-check') {
+        console.warn(
+          'Cloud Firestore SDK transport timed out, but REST endpoint is reachable:',
+          probe.detail,
+        );
+        return {
+          ok: true,
+          reachable: true,
+          status: probe.kind === 'reachable' ? 'connected' : 'reachable-permission-check',
+          message: probe.detail,
+          checkedAt,
+          latencyMs: Date.now() - startedAt,
+          diagnostics: firebaseConfigDiagnostics,
+        };
+      }
+
       const detail =
         probe.detail ||
-        `Client could not reach Cloud Firestore server for project "${resolvedFirebaseConfig.projectId}" (database "${resolvedFirebaseConfig.firestoreDatabaseId}").`;
+        (typeof navigator !== 'undefined' && navigator.onLine === false
+          ? 'Your browser appears to be offline. Reconnect to the internet and retry.'
+          : `Client could not reach Cloud Firestore server for project "${resolvedFirebaseConfig.projectId}" (database "${resolvedFirebaseConfig.firestoreDatabaseId}").`);
       console.error('Please check your Firebase configuration.', `${message} (${detail})`);
       return {
         ok: false,

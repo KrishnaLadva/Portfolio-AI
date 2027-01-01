@@ -1,13 +1,29 @@
-import { useState } from 'react';
-import { CheckCircle2, Code2, Cpu, Sparkles, Terminal } from 'lucide-react';
-import { MotionConfig, motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { BookOpen, CheckCircle2, Code2, Cpu, Sparkles, Terminal } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { LEARNING_JOURNEY_MILESTONES } from '../data/portfolioData';
+import RecentlyLearnedSection from './RecentlyLearnedSection';
 
-export default function LearningJourneySection() {
+interface LearningJourneySectionProps {
+  activeHash?: string;
+}
+
+export default function LearningJourneySection({ activeHash = '' }: LearningJourneySectionProps) {
+  const [viewMode, setViewMode] = useState<'timeline' | 'notes'>(() =>
+    activeHash === '#recently-learned' ? 'notes' : 'timeline',
+  );
   const [selectedId, setSelectedId] = useState<string>(LEARNING_JOURNEY_MILESTONES[0].id);
   const activeMilestone =
     LEARNING_JOURNEY_MILESTONES.find((item) => item.id === selectedId) ??
     LEARNING_JOURNEY_MILESTONES[0];
+
+  useEffect(() => {
+    if (activeHash === '#recently-learned') {
+      setViewMode('notes');
+    } else if (activeHash === '#learning-journey') {
+      setViewMode('timeline');
+    }
+  }, [activeHash]);
 
   function getStatusBadgeClass(status: string): string {
     if (status === 'Currently Learning') {
@@ -23,29 +39,83 @@ export default function LearningJourneySection() {
     <MotionConfig reducedMotion="user">
       <section
         id="learning-journey"
-        className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-16"
+        className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-14"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
-                continuous growth roadmap
+                continuous growth roadmap &amp; study notes
               </p>
               <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl">
-                Learning Journey Toward AI Engineering
+                <span className="scrapbook-marker-mint">Learning Journey</span> Toward AI Engineering
               </h2>
               <p className="mt-3 text-base text-[#524656]">
-                Select any milestone along my interactive engineering timeline to explore what I am
-                actively studying, practicing, and shipping in real applications.
+                Switch between my 6-step engineering roadmap and fresh sticky-note takeaways from
+                recent coding sessions.
               </p>
             </div>
 
-            <div className="paper-card-soft inline-flex w-fit items-center gap-2 bg-[#fff19e] px-3.5 py-2 text-xs font-semibold text-[#29212b]">
-              <Code2 className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
-              <span>6 Interactive Milestones</span>
+            <div
+              role="tablist"
+              aria-label="Learning section view"
+              className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-[#29212b] bg-white p-1.5 shadow-[3px_3px_0_#29212b]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'timeline'}
+                onClick={() => setViewMode('timeline')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all sm:text-sm ${
+                  viewMode === 'timeline'
+                    ? 'border border-[#29212b] bg-[#dfd1fa] text-[#29212b] shadow-[2px_2px_0_#29212b]'
+                    : 'text-[#524656] hover:bg-[#fffaf0] hover:text-[#29212b]'
+                }`}
+              >
+                <Code2 className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                <span>6-Step Roadmap</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'notes'}
+                onClick={() => setViewMode('notes')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all sm:text-sm ${
+                  viewMode === 'notes'
+                    ? 'border border-[#29212b] bg-[#fff19e] text-[#29212b] shadow-[2px_2px_0_#29212b]'
+                    : 'text-[#524656] hover:bg-[#fffaf0] hover:text-[#29212b]'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                <span>Recently Learned Notes</span>
+              </button>
             </div>
           </div>
 
+          {viewMode === 'timeline' && (
+            <div id="recently-learned" className="sr-only" aria-hidden="true" />
+          )}
+
+          <AnimatePresence mode="wait">
+            {viewMode === 'notes' ? (
+              <motion.div
+                key="notes"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="mt-6 [&>section]:border-b-0 [&>section]:bg-transparent [&>section]:py-0 [&>section>div]:px-0 [&>section>div]:max-w-none [&>section>div>div:first-child]:hidden"
+              >
+                <RecentlyLearnedSection />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="timeline"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+              >
           {/* Interactive Timeline + Developer Code Spotlight */}
           <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left Interactive Timeline Steps */}
@@ -172,6 +242,9 @@ export default function LearningJourneySection() {
               </motion.div>
             </div>
           </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
     </MotionConfig>

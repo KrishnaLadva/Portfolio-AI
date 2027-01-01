@@ -51,15 +51,15 @@ export default function AboutSection({
   }
 
   return (
-    <section id="about" className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-16">
+    <section id="about" className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-14">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 max-w-3xl">
             <p className="font-handwritten text-2xl font-semibold text-[#7e2853]">
-              about me · marketing to tech
+              about me · marketing to ai automation
             </p>
             <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#7e2853] sm:text-4xl">
-              From Creative Storytelling to Building Intelligent Software
+              From <span className="scrapbook-marker-butter text-[#29212b]">Creative Storytelling</span> to AI Automation &amp; Intelligent Software
             </h2>
           </div>
 
@@ -141,10 +141,12 @@ export default function AboutSection({
                     {profile.aboutIntro}
                   </p>
                   <p className="mt-3 text-sm leading-relaxed text-[#524656] sm:text-base">
-                    My earlier work in digital marketing and social media taught me how people
-                    discover products, interpret clarity, and interact with visual experiences—a
-                    perspective I now carry into building practical software, APIs, and AI-powered
-                    tools with the long-term goal of becoming an AI Software Engineer.
+                    My previous experience in digital marketing and social media marketing remains a
+                    strong foundation—it taught me how people discover products, value clarity, and
+                    engage with digital workflows. Today I combine that perspective with BCA
+                    software fundamentals, projects like ClinicQueue, LifeGrid, PortfolioAI,
+                    NextAura, and Pier-25, and hands-on learning toward becoming an AI Automation
+                    Specialist and AI Software Engineer.
                   </p>
                 </div>
 

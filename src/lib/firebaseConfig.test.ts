@@ -4,9 +4,11 @@ import bundledConfig from '../../firebase-applet-config.json' with { type: 'json
 import { resolveServerFirebaseTarget } from '../../server/firebaseAdmin.ts';
 import {
   auth,
+  classifyFirestoreRestProbeResponse,
   db,
   firebaseConfigDiagnostics,
   isMeasurementIdMistakenForDatabaseId,
+  isTransientFirestoreOfflineError,
   resolveFirebaseConfigurationFromEnv,
   resolvedFirebaseConfig,
   testConnection,
@@ -24,9 +26,24 @@ test('src/lib/firebase resolves valid Firebase configuration with fallback', () 
   assert.ok(db);
 });
 
-test('resolveFirebaseConfigurationFromEnv honors custom VITE_FIREBASE_* env and normalizes G-... measurement ID', () => {
+test('resolveFirebaseConfigurationFromEnv honors custom VITE_FIREBASE_* env (including portfoliokl09) and normalizes G-... measurement ID', () => {
   assert.equal(isMeasurementIdMistakenForDatabaseId('G-KCX1KWSJ2X'), true);
   assert.equal(isMeasurementIdMistakenForDatabaseId('(default)'), false);
+
+  const klResult = resolveFirebaseConfigurationFromEnv({
+    VITE_FIREBASE_API_KEY: 'AIzaTestKey123',
+    VITE_FIREBASE_AUTH_DOMAIN: 'portfoliokl09.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'portfoliokl09',
+    VITE_FIREBASE_STORAGE_BUCKET: 'portfoliokl09.firebasestorage.app',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: '123456789012',
+    VITE_FIREBASE_APP_ID: '1:123456789012:web:abcdef123456',
+    VITE_FIREBASE_DATABASE_ID: '(default)',
+  });
+
+  assert.equal(klResult.diagnostics.configSource, 'env');
+  assert.equal(klResult.diagnostics.isValid, true);
+  assert.equal(klResult.config.projectId, 'portfoliokl09');
+  assert.equal(klResult.config.firestoreDatabaseId, '(default)');
 
   const result = resolveFirebaseConfigurationFromEnv({
     VITE_FIREBASE_API_KEY: 'AIzaTestKey123',
@@ -49,14 +66,15 @@ test('resolveFirebaseConfigurationFromEnv honors custom VITE_FIREBASE_* env and 
 test('resolveFirebaseConfigurationFromEnv normalizes "Default" DB ID and rejects partial fallback or project mismatches', () => {
   const normalizedDefault = resolveFirebaseConfigurationFromEnv({
     VITE_FIREBASE_API_KEY: 'AIzaTestKey123',
-    VITE_FIREBASE_AUTH_DOMAIN: 'portfolioai-e12a6.firebaseapp.com',
-    VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
-    VITE_FIREBASE_STORAGE_BUCKET: 'portfolioai-e12a6.firebasestorage.app',
-    VITE_FIREBASE_MESSAGING_SENDER_ID: '716204662971',
-    VITE_FIREBASE_APP_ID: '1:716204662971:web:986ab6a13ce0d335ce099e',
+    VITE_FIREBASE_AUTH_DOMAIN: 'portfoliokl09.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'portfoliokl09',
+    VITE_FIREBASE_STORAGE_BUCKET: 'portfoliokl09.firebasestorage.app',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: '123456789012',
+    VITE_FIREBASE_APP_ID: '1:123456789012:web:abcdef123456',
     VITE_FIREBASE_DATABASE_ID: 'Default',
   });
   assert.equal(normalizedDefault.diagnostics.isValid, true);
+  assert.equal(normalizedDefault.config.projectId, 'portfoliokl09');
   assert.equal(normalizedDefault.config.firestoreDatabaseId, '(default)');
   assert.equal(normalizedDefault.diagnostics.configWarnings.length, 1);
   assert.match(normalizedDefault.diagnostics.configWarnings[0], /normalized to "\(default\)"/);
@@ -70,23 +88,25 @@ test('resolveFirebaseConfigurationFromEnv normalizes "Default" DB ID and rejects
   assert.equal(strayDatabaseId.config.projectId, bundledConfig.projectId);
   assert.equal(strayDatabaseId.config.firestoreDatabaseId, bundledConfig.firestoreDatabaseId);
 
-  // Partial env vars fall back safely to bundled config with valid configuration and warnings
+  // Partial env vars must NEVER silently fall back to an unrelated Firebase project
   const partialEnv = resolveFirebaseConfigurationFromEnv({
-    VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
+    VITE_FIREBASE_PROJECT_ID: 'portfoliokl09',
   });
   assert.equal(partialEnv.diagnostics.configSource, 'mixed');
-  assert.equal(partialEnv.diagnostics.isValid, true);
-  assert.equal(partialEnv.config.authDomain, bundledConfig.authDomain);
-  assert.equal(partialEnv.diagnostics.configWarnings.length, 1);
+  assert.equal(partialEnv.diagnostics.isValid, false);
+  assert.equal(partialEnv.config.projectId, 'portfoliokl09');
+  assert.equal(partialEnv.config.authDomain, '');
+  assert.equal(partialEnv.config.firestoreDatabaseId, '(default)');
+  assert.ok(partialEnv.diagnostics.configErrors.some((e) => e.includes('Refusing to silently fall back')));
 
   // Mismatched authDomain across projects must fail validation
   const mismatchedProject = resolveFirebaseConfigurationFromEnv({
     VITE_FIREBASE_API_KEY: 'AIzaTestKey123',
     VITE_FIREBASE_AUTH_DOMAIN: 'balmy-figure-h40px.firebaseapp.com',
-    VITE_FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
-    VITE_FIREBASE_STORAGE_BUCKET: 'portfolioai-e12a6.firebasestorage.app',
-    VITE_FIREBASE_MESSAGING_SENDER_ID: '716204662971',
-    VITE_FIREBASE_APP_ID: '1:716204662971:web:986ab6a13ce0d335ce099e',
+    VITE_FIREBASE_PROJECT_ID: 'portfoliokl09',
+    VITE_FIREBASE_STORAGE_BUCKET: 'portfoliokl09.firebasestorage.app',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: '123456789012',
+    VITE_FIREBASE_APP_ID: '1:123456789012:web:abcdef123456',
     VITE_FIREBASE_DATABASE_ID: '(default)',
   });
   assert.equal(mismatchedProject.diagnostics.isValid, false);
@@ -101,31 +121,61 @@ test('resolveServerFirebaseTarget keeps bundled database paired with bundled pro
   assert.equal(fallbackTarget.databaseId, bundledConfig.firestoreDatabaseId);
 
   const customTarget = resolveServerFirebaseTarget({
-    FIREBASE_PROJECT_ID: 'portfolioai-e12a6',
+    FIREBASE_PROJECT_ID: 'portfoliokl09',
     FIREBASE_DATABASE_ID: 'Default',
   });
-  assert.equal(customTarget.projectId, 'portfolioai-e12a6');
+  assert.equal(customTarget.projectId, 'portfoliokl09');
   assert.equal(customTarget.databaseId, '(default)');
 });
 
-test('KL Studio client and server select the same project from complete web settings', () => {
-  const env = {
-    VITE_FIREBASE_API_KEY: 'test-web-key',
-    VITE_FIREBASE_AUTH_DOMAIN: 'portfoliokl09.firebaseapp.com',
-    VITE_FIREBASE_PROJECT_ID: 'portfoliokl09',
-    VITE_FIREBASE_STORAGE_BUCKET: 'portfoliokl09.firebasestorage.app',
-    VITE_FIREBASE_MESSAGING_SENDER_ID: '604759683221',
-    VITE_FIREBASE_APP_ID: '1:604759683221:web:test',
-  };
-  const { config, diagnostics } = resolveFirebaseConfigurationFromEnv(env);
-  assert.equal(diagnostics.configSource, 'env');
-  assert.equal(diagnostics.isValid, true);
-  assert.equal(config.apiKey, env.VITE_FIREBASE_API_KEY);
-  assert.equal(config.projectId, env.VITE_FIREBASE_PROJECT_ID);
-  assert.deepEqual(resolveServerFirebaseTarget(env), {
-    projectId: config.projectId,
-    databaseId: config.firestoreDatabaseId,
-  });
+test('classifyFirestoreRestProbeResponse distinguishes reachable PERMISSION_DENIED and missing doc from real misconfigurations', () => {
+  const rulesEnforced = classifyFirestoreRestProbeResponse(
+    403,
+    JSON.stringify({ error: { code: 403, message: 'Missing or insufficient permissions.', status: 'PERMISSION_DENIED' } }),
+    'portfoliokl09',
+    '(default)',
+  );
+  assert.equal(rulesEnforced.kind, 'reachable-permission-check');
+
+  const missingDoc = classifyFirestoreRestProbeResponse(
+    404,
+    JSON.stringify({ error: { code: 404, message: 'Document "projects/portfoliokl09/databases/(default)/documents/test/connection" not found.', status: 'NOT_FOUND' } }),
+    'portfoliokl09',
+    '(default)',
+  );
+  assert.equal(missingDoc.kind, 'reachable');
+
+  const missingDb = classifyFirestoreRestProbeResponse(
+    404,
+    JSON.stringify({ error: { code: 404, message: 'The database (default) does not exist for project portfoliokl09', status: 'NOT_FOUND' } }),
+    'portfoliokl09',
+    '(default)',
+  );
+  assert.equal(missingDb.kind, 'database-not-found');
+
+  const serviceDenied = classifyFirestoreRestProbeResponse(
+    403,
+    JSON.stringify({ error: { code: 403, message: 'Permission denied on the service', status: 'ACCESS_DENIED' } }),
+    'portfoliokl09',
+    '(default)',
+  );
+  assert.equal(serviceDenied.kind, 'service-denied');
+
+  const referrerBlocked = classifyFirestoreRestProbeResponse(
+    403,
+    JSON.stringify({ error: { code: 403, message: 'Requests from referer https://example.com are blocked.', status: 'API_KEY_HTTP_REFERRER_BLOCKED' } }),
+    'portfoliokl09',
+    '(default)',
+  );
+  assert.equal(referrerBlocked.kind, 'referrer-blocked');
+
+  const invalidKey = classifyFirestoreRestProbeResponse(
+    400,
+    JSON.stringify({ error: { code: 400, message: 'API key not valid. Please pass a valid API key.' } }),
+    'portfoliokl09',
+    '(default)',
+  );
+  assert.equal(invalidKey.kind, 'invalid-api-key');
 });
 
 test('testConnection reaches Cloud Firestore without offline or config failure', async () => {
@@ -133,4 +183,19 @@ test('testConnection reaches Cloud Firestore without offline or config failure',
   assert.equal(report.reachable, true, `Expected reachable Firestore, got: ${report.message}`);
   assert.equal(report.ok, true);
   assert.notEqual(report.status, 'offline-or-misconfigured');
+});
+
+test('isTransientFirestoreOfflineError distinguishes offline/unavailable blips from permission errors', () => {
+  assert.equal(
+    isTransientFirestoreOfflineError(new Error('Failed to get document because the client is offline.')),
+    true,
+  );
+  assert.equal(
+    isTransientFirestoreOfflineError(Object.assign(new Error('The operation could not be completed'), { code: 'unavailable' })),
+    true,
+  );
+  assert.equal(
+    isTransientFirestoreOfflineError(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' })),
+    false,
+  );
 });

@@ -26,7 +26,7 @@ export default function CreativeExperienceSection({
     <MotionConfig reducedMotion="user">
       <section
         id="experience"
-        className="paper-grid-bg scroll-mt-24 border-b border-[#29212b] py-16"
+        className="paper-grid-bg scroll-mt-24 border-b border-[#29212b] py-14"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           {/* Part 1: Previous Professional Experience */}
@@ -35,7 +35,7 @@ export default function CreativeExperienceSection({
               experience &amp; early career foundation
             </p>
             <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl">
-              Previous Experience &amp; Creative Archive
+              Previous <span className="scrapbook-marker-butter">Experience</span> &amp; Creative Archive
             </h2>
             <p className="mt-3 text-base text-[#524656]">
               Before shifting my career focus toward software development and AI engineering, I built

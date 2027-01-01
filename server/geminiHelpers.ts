@@ -113,18 +113,30 @@ export function parseGeminiErrorDetails(error: unknown): ParsedGeminiError {
 }
 
 export function isRetryableGeminiError(error: unknown): boolean {
+  if (error && typeof error === 'object') {
+    const obj = error as { code?: unknown; status?: unknown; name?: unknown };
+    if (
+      obj.code === 'TIMEOUT' ||
+      obj.code === 'CANCELLED' ||
+      obj.code === 'MISSING_API_KEY' ||
+      obj.name === 'AbortError' ||
+      obj.status === 499 ||
+      obj.status === 504
+    ) {
+      return false;
+    }
+  }
   const parsed = parseGeminiErrorDetails(error);
-  if (parsed.code === 'MISSING_API_KEY') {
+  if (parsed.code === 'MISSING_API_KEY' || parsed.code === 'API_KEY_INVALID' || parsed.code === 'PERMISSION_DENIED') {
     return false;
   }
-  if (parsed.status === 503 || parsed.status === 429 || parsed.status === 502 || parsed.status === 504) {
+  if (parsed.status === 503 || parsed.status === 429 || parsed.status === 502) {
     return true;
   }
   const msg = (error instanceof Error ? error.message : String(error ?? '')).toLowerCase();
   return (
     msg.includes('fetch failed') ||
     msg.includes('econnreset') ||
-    msg.includes('etimedout') ||
     msg.includes('socket hang up')
   );
 }

@@ -82,7 +82,26 @@ test('firestore.rules requires BOTH individual record and parent portfolio to be
       /allow list:[\s\S]*existing\(\)\.isPublic == true && isPortfolioPublic\(existing\(\)\.portfolioId\)/,
       `${col} allow list must check both record and parent portfolio`,
     );
+    assert.match(
+      block,
+      /allow get:[\s\S]*resource != null && isVerifiedUser\(\) && existing\(\)\.ownerId == request\.auth\.uid/,
+      `${col} allow get must guard existing() with resource != null and check owner first`,
+    );
   }
+
+  const portfolioBlockMatch = rulesSource.match(/match \/portfolios\/\{portfolioId\} \{[\s\S]*?\n    \}/);
+  assert.ok(portfolioBlockMatch, 'Missing rules block for portfolios');
+  const portfolioBlock = portfolioBlockMatch[0];
+  assert.match(
+    portfolioBlock,
+    /allow get:[\s\S]*portfolioId == request\.auth\.uid && \(resource == null \|\| existing\(\)\.ownerId == request\.auth\.uid\)/,
+    'portfolios allow get must allow verified user to read non-existent own portfolio doc safely',
+  );
+  assert.match(
+    portfolioBlock,
+    /allow get:[\s\S]*resource != null && existing\(\)\.isPublic == true/,
+    'portfolios allow get must guard existing().isPublic with resource != null',
+  );
 });
 
 test('firestore.rules isolates confidential adminReplyNote in contact_message_notes and enforces message status transitions', () => {
@@ -101,6 +120,22 @@ test('firestore.rules isolates confidential adminReplyNote in contact_message_no
   assert.match(notesBlock, /allow update: if isAdmin\(\)/);
   assert.match(notesBlock, /allow delete: if isValidId\(messageId\) && isAdmin\(\);/);
   assert.ok(!notesBlock.includes('senderUid'), 'contact_message_notes must not expose sender read access');
+});
+
+test('firestore.rules protects automation_runs per owner/admin and requires consent for payload storage', () => {
+  const autoBlockMatch = rulesSource.match(/match \/automation_runs\/\{runId\} \{[\s\S]*?\n    \}/);
+  assert.ok(autoBlockMatch, 'automation_runs match block must exist in firestore.rules');
+  const autoBlock = autoBlockMatch[0];
+  assert.match(autoBlock, /allow update: if false;/);
+  assert.match(autoBlock, /incoming\(\)\.userId == request\.auth\.uid/);
+  assert.match(autoBlock, /existing\(\)\.userId == request\.auth\.uid/);
+  assert.match(autoBlock, /isAdmin\(\)/);
+
+  assert.match(rulesSource, /function isValidAutomationRun\(data\)/);
+  assert.match(rulesSource, /data\.consentToStorePayload == true/);
+  assert.match(rulesSource, /'aiConsent'/);
+  assert.match(rulesSource, /'aiCategory'/);
+  assert.match(rulesSource, /'aiSummary'/);
 });
 
 test('blueprint bounds and enums match firestore.rules and TypeScript constants across all entities', () => {
@@ -335,4 +370,37 @@ test('Contact message, separate admin note, and PortfolioConfig helpers behave p
   assert.ok(href.startsWith('mailto:priya@example.com?subject='));
   assert.ok(href.includes(encodeURIComponent('Thanks Priya, happy to connect this week!')));
   assert.ok(href.includes(encodeURIComponent('ENQ-20261217-XYZ123')));
+});
+
+test('KL Automate rules enforce owner-only preferences/workflows, server-only error reports, and widened automationType', () => {
+  assert.match(rulesSource, /match \/kl_workflows\/\{workflowId\}/);
+  assert.match(rulesSource, /function isValidKLWorkflow\(data\)/);
+  assert.match(rulesSource, /data\.nodes is list && data\.nodes\.size\(\) >= 1 && data\.nodes\.size\(\) <= 15/);
+  assert.match(rulesSource, /data\.edges is list && data\.edges\.size\(\) <= 25/);
+
+  assert.match(rulesSource, /match \/kl_user_preferences\/\{userId\}/);
+  assert.match(rulesSource, /allow get, delete: if isOwner\(userId\);/);
+  assert.match(rulesSource, /allow list: if false;/);
+
+  assert.match(rulesSource, /match \/kl_error_reports\/\{errorId\}/);
+  assert.match(rulesSource, /allow get, list, delete: if isValidId\(errorId\) && isAdmin\(\);/);
+  assert.match(rulesSource, /allow create, update: if false;/);
+
+  for (const id of [
+    'workflow',
+    'email-assistant',
+    'resume-analyzer',
+    'interview-coach',
+    'document-summarizer',
+    'workflow-builder-ai',
+    'meeting-assistant',
+    'research-assistant',
+    'code-explainer',
+    'task-planner',
+    'prompt-optimizer',
+    'csv-data-analyzer',
+    'enquiry-classifier',
+  ]) {
+    assert.ok(rulesSource.includes(`'${id}'`), `Expected automationType '${id}' in firestore.rules`);
+  }
 });

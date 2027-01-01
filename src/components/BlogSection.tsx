@@ -23,7 +23,7 @@ export default function BlogSection({ articles, onOpenArticle }: BlogSectionProp
     <MotionConfig reducedMotion="user">
       <section
         id="blog"
-        className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-16"
+        className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-14"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -32,7 +32,7 @@ export default function BlogSection({ articles, onOpenArticle }: BlogSectionProp
                 {BLOG_SECTION_META.kicker}
               </p>
               <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl [text-wrap:balance]">
-                {BLOG_SECTION_META.heading}
+                <span className="scrapbook-marker-butter">{BLOG_SECTION_META.heading}</span>
               </h2>
               <p className="mt-3 text-base leading-relaxed text-[#524656]">
                 {BLOG_SECTION_META.intro}

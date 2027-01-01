@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Award,
+  BarChart3,
   Briefcase,
   Check,
   CheckCircle2,
@@ -34,6 +35,7 @@ import {
   type ProjectDoc,
 } from '../utils/firebaseSchema';
 import { isEligibleForOwnerMigration } from '../utils/portfolioBuilderLogic';
+import AutomationAnalyticsPanel from './AutomationAnalyticsPanel';
 
 interface DashboardViewProps {
   legacyProfile: ProfileData;
@@ -42,7 +44,7 @@ interface DashboardViewProps {
   onRequireAuth: () => void;
 }
 
-type DashboardTab = 'profile' | 'projects' | 'skills' | 'preview' | 'settings';
+type DashboardTab = 'profile' | 'projects' | 'skills' | 'preview' | 'settings' | 'analytics';
 
 export default function DashboardView({
   legacyProfile,
@@ -621,6 +623,9 @@ export default function DashboardView({
               { id: 'skills', label: 'My Skills & Resume', icon: Sparkles },
               { id: 'preview', label: 'Portfolio Preview', icon: Eye },
               { id: 'settings', label: 'Account Settings', icon: Settings },
+              ...(isAdmin
+                ? ([{ id: 'analytics', label: 'Automation Analytics', icon: BarChart3 }] as const)
+                : []),
             ] as const
           ).map((tab) => {
             const Icon = tab.icon;
@@ -1647,6 +1652,8 @@ export default function DashboardView({
                 )}
               </div>
             )}
+
+            {activeTab === 'analytics' && isAdmin && <AutomationAnalyticsPanel />}
           </div>
         )}
       </div>

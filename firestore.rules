@@ -378,6 +378,9 @@ service cloud.firestore {
           'emailNotificationStatus',
           'emailNotificationId',
           'emailNotificationError',
+          'aiConsent',
+          'aiCategory',
+          'aiSummary',
           'message',
           'status',
           'createdAt',
@@ -401,9 +404,121 @@ service cloud.firestore {
         && (!('emailNotificationStatus' in data) || (data.emailNotificationStatus is string && data.emailNotificationStatus.size() <= 30 && data.emailNotificationStatus in ['sent', 'failed', 'not_configured', 'pending']))
         && (!('emailNotificationId' in data) || (data.emailNotificationId is string && data.emailNotificationId.size() <= 120))
         && (!('emailNotificationError' in data) || (data.emailNotificationError is string && data.emailNotificationError.size() <= 300))
+        && (!('aiConsent' in data) || data.aiConsent is bool)
+        && (!('aiCategory' in data) || (data.aiCategory is string && data.aiCategory.size() <= 30 && data.aiCategory in ['job', 'internship', 'collaboration', 'freelance', 'general']))
+        && (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 400))
         && data.message is string && data.message.size() >= 10 && data.message.size() <= 1500
         && data.status is string && data.status.size() <= 20 && data.status in ['new', 'read', 'replied', 'archived']
         && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomationRun(data) {
+      return data.keys().hasAll([
+          'runId',
+          'userId',
+          'automationType',
+          'executionStatus',
+          'executionTime',
+          'consentToStorePayload',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'runId',
+          'userId',
+          'automationType',
+          'executionStatus',
+          'executionTime',
+          'consentToStorePayload',
+          'inputText',
+          'outputPayload',
+          'errorMessage',
+          'createdAt'
+        ])
+        && isValidId(data.runId)
+        && isValidId(data.userId)
+        && data.automationType is string && data.automationType.size() <= 40 && data.automationType in [
+          'email',
+          'classify',
+          'summarize',
+          'content',
+          'planner',
+          'workflow',
+          'email-assistant',
+          'resume-analyzer',
+          'interview-coach',
+          'document-summarizer',
+          'workflow-builder-ai',
+          'meeting-assistant',
+          'research-assistant',
+          'code-explainer',
+          'task-planner',
+          'prompt-optimizer',
+          'csv-data-analyzer',
+          'enquiry-classifier'
+        ]
+        && data.executionStatus is string && data.executionStatus.size() <= 16 && data.executionStatus in ['success', 'error']
+        && data.executionTime is int && data.executionTime >= 0 && data.executionTime <= 300000
+        && data.consentToStorePayload is bool
+        && (
+          data.consentToStorePayload == true
+          || (!('inputText' in data) && !('outputPayload' in data))
+        )
+        && (!('inputText' in data) || (data.inputText is string && data.inputText.size() <= 4000))
+        && (!('outputPayload' in data) || (data.outputPayload is string && data.outputPayload.size() <= 8000))
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 300))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidKLWorkflow(data) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'name',
+          'nodes',
+          'edges',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'name',
+          'description',
+          'nodes',
+          'edges',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && data.nodes is list && data.nodes.size() >= 1 && data.nodes.size() <= 15
+        && data.edges is list && data.edges.size() <= 25
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidKLUserPreferences(data) {
+      return data.keys().hasAll([
+          'userId',
+          'favoriteToolIds',
+          'defaultConsentToSave',
+          'defaultTone',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'favoriteToolIds',
+          'defaultConsentToSave',
+          'defaultTone',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.favoriteToolIds is list && data.favoriteToolIds.size() <= 12
+        && data.defaultConsentToSave is bool
+        && data.defaultTone is string && data.defaultTone.size() <= 30
         && data.updatedAt is timestamp;
     }
 
@@ -510,12 +625,12 @@ service cloud.firestore {
     // Multi-user portfolios (private unless explicitly marked isPublic == true)
     match /portfolios/{portfolioId} {
       allow get: if isValidId(portfolioId) && (
-        existing().isPublic == true ||
-        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (isVerifiedUser() && portfolioId == request.auth.uid && (resource == null || existing().ownerId == request.auth.uid)) ||
+        (resource != null && existing().isPublic == true) ||
         isAdmin()
       );
-      allow list: if existing().isPublic == true
-        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+      allow list: if (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || existing().isPublic == true
         || isAdmin();
 
       allow create: if isVerifiedUser()
@@ -558,12 +673,12 @@ service cloud.firestore {
     // User-owned projects (public only when BOTH record and parent portfolio are public)
     match /projects/{projectId} {
       allow get: if isValidId(projectId) && (
-        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
-        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
         isAdmin()
       );
-      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
-        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+      allow list: if (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
         || isAdmin();
 
       allow create: if isVerifiedUser()
@@ -603,12 +718,12 @@ service cloud.firestore {
     // User-owned skills (public only when BOTH record and parent portfolio are public)
     match /skills/{skillId} {
       allow get: if isValidId(skillId) && (
-        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
-        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
         isAdmin()
       );
-      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
-        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+      allow list: if (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
         || isAdmin();
 
       allow create: if isVerifiedUser()
@@ -645,12 +760,12 @@ service cloud.firestore {
     // User-owned education records (public only when BOTH record and parent portfolio are public)
     match /education/{educationId} {
       allow get: if isValidId(educationId) && (
-        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
-        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
         isAdmin()
       );
-      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
-        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+      allow list: if (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
         || isAdmin();
 
       allow create: if isVerifiedUser()
@@ -689,12 +804,12 @@ service cloud.firestore {
     // User-owned experience records (public only when BOTH record and parent portfolio are public)
     match /experience/{experienceId} {
       allow get: if isValidId(experienceId) && (
-        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
-        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
         isAdmin()
       );
-      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
-        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+      allow list: if (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
         || isAdmin();
 
       allow create: if isVerifiedUser()
@@ -731,12 +846,12 @@ service cloud.firestore {
     // User-owned certification records (public only when BOTH record and parent portfolio are public)
     match /certifications/{certificationId} {
       allow get: if isValidId(certificationId) && (
-        (existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
-        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        (resource != null && existing().isPublic == true && isPortfolioPublic(existing().portfolioId)) ||
         isAdmin()
       );
-      allow list: if (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
-        || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+      allow list: if (isVerifiedUser() && existing().ownerId == request.auth.uid)
+        || (existing().isPublic == true && isPortfolioPublic(existing().portfolioId))
         || isAdmin();
 
       allow create: if isVerifiedUser()
@@ -773,7 +888,7 @@ service cloud.firestore {
     // Contact form inquiries for admin inbox & verified sender status tracking (confidential notes stored separately)
     match /contact_messages/{messageId} {
       allow get: if isValidId(messageId) && (
-        isAdmin() || (isVerifiedUser() && existing().senderUid == request.auth.uid)
+        isAdmin() || (resource != null && isVerifiedUser() && existing().senderUid == request.auth.uid)
       );
 
       allow list: if isAdmin() || (
@@ -884,6 +999,97 @@ service cloud.firestore {
         ]);
 
       allow delete: if isAdmin() && isValidId(docId) && docId == 'public_profile';
+    }
+
+    // Automation Lab run history (strictly owner-scoped or admin-readable; payload allowed only with consent)
+    match /automation_runs/{runId} {
+      allow get: if isValidId(runId) && (
+        isAdmin() || (resource != null && isVerifiedUser() && existing().userId == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || (
+        isVerifiedUser() && existing().userId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(runId)
+        && isValidAutomationRun(incoming())
+        && incoming().runId == runId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isValidId(runId) && (
+        isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid)
+      );
+    }
+
+    // KL Automate saved visual workflows (strictly owner-scoped; admin read-only)
+    match /kl_workflows/{workflowId} {
+      allow get: if isValidId(workflowId) && (
+        isAdmin() || (resource != null && isVerifiedUser() && existing().userId == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || (
+        isVerifiedUser() && existing().userId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(workflowId)
+        && isValidKLWorkflow(incoming())
+        && incoming().id == workflowId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(workflowId)
+        && isValidKLWorkflow(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'description',
+          'nodes',
+          'edges',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(workflowId) && (
+        isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid)
+      );
+    }
+
+    // KL Automate user preferences & favourite tools (strictly owner-only)
+    match /kl_user_preferences/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidKLUserPreferences(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidKLUserPreferences(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'favoriteToolIds',
+          'defaultConsentToSave',
+          'defaultTone',
+          'updatedAt'
+        ]);
+    }
+
+    // KL Automate sanitized API error reports (server-only writes, admin-only reads)
+    match /kl_error_reports/{errorId} {
+      allow get, list, delete: if isValidId(errorId) && isAdmin();
+      allow create, update: if false;
     }
   }
 }

@@ -99,12 +99,16 @@ test('buildPortfolioContextPrompt includes factual AI/dev details and strict gro
   assert.ok(prompt.includes('https://github.com/KrishnaLadva'));
   assert.equal(
     DEFAULT_PROFILE.heroHeadline,
-    'Learning, building and turning ideas into intelligent solutions.',
+    'Learning AI. Automating workflows. Building smarter solutions.',
   );
   assert.equal(
     DEFAULT_PROFILE.roleTitle,
-    'Aspiring AI Software Engineer | Developer | Tech Enthusiast',
+    'Aspiring AI Automation Specialist',
   );
+  assert.ok(prompt.includes('AI Automation Specialist'));
+  assert.ok(prompt.includes('AI Software Engineer'));
+  assert.ok(prompt.includes('n8n'));
+  assert.ok(prompt.includes('workflow automation projects'));
   assert.equal(DEFAULT_PROFILE.aboutIntro.includes('student graduating'), false);
   assert.equal(DEFAULT_PROFILE.dob, "25 September' 2005");
   assert.ok(prompt.includes("25 September' 2005"));

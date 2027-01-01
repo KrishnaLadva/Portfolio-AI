@@ -211,6 +211,44 @@ export interface CertificationDoc {
   updatedAtMs: number | null;
 }
 
+export type AiEnquiryCategory =
+  | 'job'
+  | 'internship'
+  | 'collaboration'
+  | 'freelance'
+  | 'general';
+
+export const AI_ENQUIRY_CATEGORIES: readonly AiEnquiryCategory[] = [
+  'job',
+  'internship',
+  'collaboration',
+  'freelance',
+  'general',
+];
+
+export type AutomationType = 'email' | 'classify' | 'summarize' | 'content' | 'planner';
+
+export const AUTOMATION_TYPES: readonly AutomationType[] = [
+  'email',
+  'classify',
+  'summarize',
+  'content',
+  'planner',
+];
+
+export interface AutomationRunRecord {
+  runId: string;
+  userId: string;
+  automationType: AutomationType;
+  executionStatus: 'success' | 'error';
+  executionTime: number;
+  consentToStorePayload: boolean;
+  inputText?: string;
+  outputPayload?: string;
+  errorMessage?: string;
+  createdAtMs: number | null;
+}
+
 export interface ContactMessageRecord {
   id: string;
   referenceId: string;
@@ -233,6 +271,9 @@ export interface ContactMessageRecord {
   emailNotificationStatus?: ContactEmailNotificationStatus;
   emailNotificationId?: string;
   emailNotificationError?: string;
+  aiConsent?: boolean;
+  aiCategory?: AiEnquiryCategory;
+  aiSummary?: string;
   createdAtMs: number | null;
   updatedAtMs: number | null;
 }

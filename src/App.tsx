@@ -17,22 +17,19 @@ import { useFirebase } from './contexts/FirebaseContext';
 import { sanitizeBoardNote, sanitizeSavedPinIds } from './utils/firebaseSchema';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
+import CuriosityDesk from './components/CuriosityDesk';
 import PortfolioBoard from './components/PortfolioBoard';
-import MoodboardStrip from './components/MoodboardStrip';
-import CanvaCarouselSection from './components/CanvaCarouselSection';
+import ShowcaseTabsBand from './components/ShowcaseTabsBand';
 import ProjectDetailModal from './components/ProjectDetailModal';
 import AboutSection from './components/AboutSection';
 import SkillsSection from './components/SkillsSection';
 import CreativeExperienceSection from './components/CreativeExperienceSection';
 import LearningJourneySection from './components/LearningJourneySection';
-import RecentlyLearnedSection from './components/RecentlyLearnedSection';
-import GitHubActivitySection from './components/GitHubActivitySection';
-import AICreativeLab from './components/AICreativeLab';
+import EngineeringProofBand from './components/EngineeringProofBand';
 import ProjectQuickPreviewModal from './components/ProjectQuickPreviewModal';
 import BlogSection from './components/BlogSection';
 import BlogArticleView from './components/BlogArticleView';
 import ResumeSection from './components/ResumeSection';
-import SocialFriendsSection from './components/SocialFriendsSection';
 import ContactSection from './components/ContactSection';
 import { SocialInlineLinks } from './components/SocialBrandIcons';
 import AIAssistantDrawer from './components/AIAssistantDrawer';
@@ -40,6 +37,10 @@ import SavedBoardDrawer from './components/SavedBoardDrawer';
 import AuthPortalView, { type AuthMode } from './components/AuthPortalView';
 import DashboardView from './components/DashboardView';
 import PublicPortfolioView from './components/PublicPortfolioView';
+import AutomationLabView from './components/AutomationLabView';
+import KLAutomateHub from './components/klAutomate/KLAutomateHub';
+import AIToolsSpotlightCard from './components/AIToolsSpotlightCard';
+import ShareExportModal from './components/ShareExportModal';
 
 const PROFILE_STORAGE_KEY = 'krishna_ladva_profile_v3';
 const SAVED_PINS_STORAGE_KEY = 'krishna_ladva_saved_pins_v1';
@@ -65,9 +66,24 @@ export default function App() {
       const saved = localStorage.getItem(PROFILE_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<ProfileData>;
+        const isLegacyRole =
+          parsed.roleTitle === 'Aspiring AI Software Engineer | Developer | Tech Enthusiast';
+        const isLegacyHeadline =
+          parsed.heroHeadline === 'Learning, building and turning ideas into intelligent solutions.';
+        const isLegacyAbout =
+          typeof parsed.aboutIntro === 'string' &&
+          parsed.aboutIntro.startsWith(
+            'I am a Bachelor of Computer Applications (BCA) graduate (Class of 2026) from Swaminarayan University transitioning',
+          );
         return {
           ...DEFAULT_PROFILE,
           ...parsed,
+          roleTitle: isLegacyRole || !parsed.roleTitle?.trim() ? DEFAULT_PROFILE.roleTitle : parsed.roleTitle,
+          heroHeadline:
+            isLegacyHeadline || !parsed.heroHeadline?.trim()
+              ? DEFAULT_PROFILE.heroHeadline
+              : parsed.heroHeadline,
+          aboutIntro: isLegacyAbout || !parsed.aboutIntro?.trim() ? DEFAULT_PROFILE.aboutIntro : parsed.aboutIntro,
           dob: parsed.dob?.trim() ? parsed.dob : DEFAULT_PROFILE.dob,
           linkedinUrl: parsed.linkedinUrl?.trim() ? parsed.linkedinUrl : DEFAULT_PROFILE.linkedinUrl,
         };
@@ -106,6 +122,7 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
   const [quickPreviewProject, setQuickPreviewProject] = useState<PortfolioProject | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [shareExportOpen, setShareExportOpen] = useState(false);
 
   const [currentHash, setCurrentHash] = useState<string>(() => window.location.hash || '');
   const [authRedirectNotice, setAuthRedirectNotice] = useState<string | null>(null);
@@ -132,9 +149,12 @@ export default function App() {
     if (isStaleMarketingOverride) {
       return profile;
     }
+    const isLegacyEngineerOverride =
+      publicConfigOverride.roleTitle === 'Aspiring AI Software Engineer | Developer | Tech Enthusiast';
     return {
       ...profile,
       ...publicConfigOverride,
+      roleTitle: isLegacyEngineerOverride ? profile.roleTitle : (publicConfigOverride.roleTitle ?? profile.roleTitle),
     };
   }, [profile, publicConfigOverride]);
 
@@ -250,7 +270,9 @@ export default function App() {
       href === '#login' ||
       href === '#signup' ||
       href === '#forgot-password' ||
-      href === '#dashboard'
+      href === '#dashboard' ||
+      href === '#automation-lab' ||
+      href === '#ai-tools'
     ) {
       navigateToHash(href);
       return;
@@ -370,6 +392,22 @@ export default function App() {
               navigateToHash('#/login');
             }}
           />
+        ) : activeRoute.view === 'automation-lab' ? (
+          <AutomationLabView
+            onBackToShowcase={() => handleNavigateSection('#top')}
+            onOpenAuth={() => navigateToHash('#/login')}
+            onOpenKLAutomate={() => navigateToHash('#/ai-tools')}
+          />
+        ) : activeRoute.view === 'kl-automate' ? (
+          <KLAutomateHub
+            initialToolId={activeRoute.toolId}
+            onSelectToolHash={(toolId) =>
+              navigateToHash(toolId ? `#/ai-tools/${toolId}` : '#/ai-tools')
+            }
+            onOpenAutomationLab={() => navigateToHash('#/automation-lab')}
+            onBackToShowcase={() => handleNavigateSection('#top')}
+            onOpenAuth={() => navigateToHash('#/login')}
+          />
         ) : activeRoute.view === 'public-portfolio' ? (
           <PublicPortfolioView
             slugOrId={activeRoute.slugOrId}
@@ -397,6 +435,21 @@ export default function App() {
               onOpenAuth={() => navigateToHash('#/login')}
               onOpenDashboard={() => navigateToHash('#/dashboard')}
               onOpenInbox={() => handleNavigateSection('#contact-inbox')}
+              onOpenShareExport={() => setShareExportOpen(true)}
+            />
+
+            <AIToolsSpotlightCard
+              onOpenAITools={(toolId) =>
+                navigateToHash(toolId ? `#/ai-tools/${toolId}` : '#/ai-tools')
+              }
+              onOpenAutomationLab={() => navigateToHash('#/automation-lab')}
+            />
+
+            <CuriosityDesk
+              onNavigateSection={handleNavigateSection}
+              onOpenAssistant={() => setAssistantOpen(true)}
+              resumePdfUrl={effectiveProfile.resumePdfUrl}
+              linkedinUrlOverride={effectiveProfile.linkedinUrl}
             />
 
             <PortfolioBoard
@@ -408,17 +461,15 @@ export default function App() {
               onQuickPreview={(project) => setQuickPreviewProject(project)}
             />
 
-            <MoodboardStrip
+            <ShowcaseTabsBand
+              profile={effectiveProfile}
+              projects={PORTFOLIO_PROJECTS}
               savedPinIds={savedPinIds}
+              activeHash={currentHash}
               onToggleSavePin={handleToggleSavePin}
               onOpenSavedBoard={() => setSavedBoardOpen(true)}
               externalInspectedPin={externalInspectedMoodPin}
               onCloseExternalInspect={() => setExternalInspectedMoodPin(null)}
-            />
-
-            <CanvaCarouselSection
-              profile={effectiveProfile}
-              projects={PORTFOLIO_PROJECTS}
               onSelectProject={(project) => setSelectedProject(project)}
             />
 
@@ -439,15 +490,12 @@ export default function App() {
               onQuickPreview={(project) => setQuickPreviewProject(project)}
             />
 
-            <LearningJourneySection />
+            <LearningJourneySection activeHash={currentHash} />
 
-            <RecentlyLearnedSection />
-
-            <GitHubActivitySection />
-
-            <AICreativeLab
+            <EngineeringProofBand
               profile={effectiveProfile}
               projects={PORTFOLIO_PROJECTS}
+              activeHash={currentHash}
               onSelectProject={(project) => setSelectedProject(project)}
             />
 
@@ -457,8 +505,6 @@ export default function App() {
             />
 
             <ResumeSection profile={effectiveProfile} />
-
-            <SocialFriendsSection linkedinUrlOverride={effectiveProfile.linkedinUrl} />
 
             <ContactSection profile={effectiveProfile} />
           </>
@@ -481,6 +527,26 @@ export default function App() {
               className="hover:text-[#7e2853] transition-colors"
             >
               Projects
+            </a>
+            <a
+              href="#/automation-lab"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToHash('#/automation-lab');
+              }}
+              className="font-semibold text-[#29212b] hover:text-[#7e2853] transition-colors"
+            >
+              Automation Lab
+            </a>
+            <a
+              href="#/ai-tools"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToHash('#/ai-tools');
+              }}
+              className="font-semibold text-[#29212b] hover:text-[#7e2853] transition-colors"
+            >
+              AI Tools
             </a>
             <a
               href={user ? '#/dashboard' : '#/login'}
@@ -512,6 +578,13 @@ export default function App() {
             >
               Resume
             </a>
+            <button
+              type="button"
+              onClick={() => setShareExportOpen(true)}
+              className="font-semibold text-[#7e2853] hover:underline transition-colors"
+            >
+              Share Card
+            </button>
             <a
               href={`mailto:${effectiveProfile.email}`}
               className="hover:text-[#7e2853] transition-colors"
@@ -566,6 +639,12 @@ export default function App() {
           projects={PORTFOLIO_PROJECTS}
         />
       )}
+
+      <ShareExportModal
+        open={shareExportOpen}
+        onClose={() => setShareExportOpen(false)}
+        profile={effectiveProfile}
+      />
     </div>
   );
 }

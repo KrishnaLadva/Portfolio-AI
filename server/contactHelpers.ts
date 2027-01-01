@@ -27,6 +27,12 @@ export interface RawContactSubmissionBody {
   website?: unknown; // Honeypot field (must remain empty)
   formStartedAt?: unknown;
   clientSubmissionId?: unknown;
+  aiConsent?: unknown;
+}
+
+export interface ContactAiClassification {
+  category: string;
+  summary: string;
 }
 
 export interface ValidatedContactInput {
@@ -39,6 +45,7 @@ export interface ValidatedContactInput {
   subject: string;
   message: string;
   clientSubmissionId: string;
+  aiConsent: boolean;
 }
 
 export interface ContactValidationResult {
@@ -75,6 +82,7 @@ export interface SendOwnerEmailParams {
   fetchFn?: typeof fetch;
   sleepFn?: (ms: number) => Promise<void>;
   sentKeyCache?: Map<string, { messageId: string; sentAtMs: number }>;
+  aiClassification?: ContactAiClassification | null;
 }
 
 export function sanitizeHeaderValue(value: string): string {
@@ -171,6 +179,7 @@ export function validateContactSubmission(
     typeof raw.clientSubmissionId === 'string'
       ? raw.clientSubmissionId.trim().slice(0, 80)
       : '';
+  const aiConsent = raw.aiConsent === true;
 
   if (!fullName || fullName.length < FIRESTORE_BOUNDS.senderNameMin) {
     fieldErrors.fullName = `Full name must be at least ${FIRESTORE_BOUNDS.senderNameMin} characters.`;
@@ -244,6 +253,7 @@ export function validateContactSubmission(
       subject,
       message,
       clientSubmissionId,
+      aiConsent,
     },
   };
 }
@@ -342,13 +352,14 @@ export function buildOwnerNotificationEmailContent(params: {
   input: ValidatedContactInput;
   sender: VerifiedSenderContext;
   submittedAtIso: string;
+  aiClassification?: ContactAiClassification | null;
 }): {
   subject: string;
   html: string;
   text: string;
   replyTo: string;
 } {
-  const { referenceId, input, sender, submittedAtIso } = params;
+  const { referenceId, input, sender, submittedAtIso, aiClassification } = params;
   const safeSubject = sanitizeHeaderValue(
     `[KL Studio Enquiry] ${input.purpose}: ${input.subject}`,
   ).slice(0, 180);
@@ -382,6 +393,14 @@ export function buildOwnerNotificationEmailContent(params: {
     .filter(Boolean)
     .join('');
 
+  const aiTriageHtml = aiClassification
+    ? `<div style="background:#f3eefc;border:1px solid #29212b;border-radius:10px;padding:14px 16px;margin-bottom:18px;">
+        <p style="margin:0 0 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#5b3579;">AI Triage Summary (Consent Provided · Draft Only — No Auto-Reply Sent)</p>
+        <p style="margin:0 0 4px;font-size:13px;color:#29212b;"><strong>Category:</strong> ${escapeHtml(aiClassification.category)}</p>
+        <p style="margin:0;font-size:13px;line-height:1.5;color:#29212b;"><strong>Summary:</strong> ${escapeHtml(aiClassification.summary)}</p>
+      </div>`
+    : '';
+
   const html = `
 <!DOCTYPE html>
 <html>
@@ -396,6 +415,8 @@ export function buildOwnerNotificationEmailContent(params: {
       <div style="margin-bottom:18px;">
         ${identityBadgeHtml}
       </div>
+
+      ${aiTriageHtml}
 
       <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:18px;">
         <tr><td style="padding:6px 12px 6px 0;color:#524656;font-weight:600;width:150px;">Reference ID</td><td style="padding:6px 0;font-family:monospace;font-weight:700;">${escapeHtml(referenceId)}</td></tr>
@@ -427,6 +448,8 @@ export function buildOwnerNotificationEmailContent(params: {
     input.company ? `Company: ${input.company}` : '',
     input.designation ? `Designation: ${input.designation}` : '',
     input.linkedinUrl ? `LinkedIn: ${input.linkedinUrl}` : '',
+    aiClassification ? `AI Category (with consent): ${aiClassification.category}` : '',
+    aiClassification ? `AI Summary (no auto-reply sent): ${aiClassification.summary}` : '',
     `Timestamp: ${submittedAtIso}`,
     '',
     'Message:',
@@ -482,6 +505,7 @@ export async function sendOwnerEnquiryNotification(
     input: params.input,
     sender: params.sender,
     submittedAtIso: params.submittedAtIso,
+    aiClassification: params.aiClassification,
   });
 
   const maxAttempts = 3;

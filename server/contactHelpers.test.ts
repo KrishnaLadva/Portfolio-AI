@@ -246,3 +246,46 @@ test('sendOwnerEnquiryNotification retries transient 5xx with same Idempotency-K
   assert.equal(missingKey.status, 'not_configured');
   assert.equal(missingKey.attempts, 0);
 });
+
+test('validateContactSubmission parses aiConsent strictly and escapes AI classification summary in email HTML', () => {
+  const resDefault = validateContactSubmission({
+    fullName: 'Priya Sharma',
+    email: 'priya@example.com',
+    purpose: 'Internship Opportunity',
+    subject: 'AI Automation Internship',
+    message: 'Hi Krishna, we would love to talk about an internship role.',
+  });
+  assert.equal(resDefault.ok, true);
+  assert.equal(resDefault.data?.aiConsent, false);
+
+  const resConsent = validateContactSubmission({
+    fullName: 'Priya Sharma',
+    email: 'priya@example.com',
+    purpose: 'Internship Opportunity',
+    subject: 'AI Automation Internship',
+    message: 'Hi Krishna, we would love to talk about an internship role.',
+    aiConsent: true,
+  });
+  assert.equal(resConsent.ok, true);
+  assert.equal(resConsent.data?.aiConsent, true);
+
+  const email = buildOwnerNotificationEmailContent({
+    referenceId: 'ENQ-20261228-TEST01',
+    input: resConsent.data!,
+    sender: {
+      isVerifiedSender: false,
+      identityType: 'guest_unverified',
+      senderUid: '',
+      verifiedAccountEmail: '',
+    },
+    submittedAtIso: '2026-12-28T10:00:00.000Z',
+    aiClassification: {
+      category: 'internship',
+      summary: 'Applicant inquiry <script>alert(1)</script>',
+    },
+  });
+  assert.ok(email.html.includes('AI Triage Summary'));
+  assert.ok(!email.html.includes('<script>'));
+  assert.ok(email.html.includes('&lt;script&gt;'));
+  assert.ok(email.text.includes('no auto-reply sent'));
+});

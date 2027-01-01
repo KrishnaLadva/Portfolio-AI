@@ -103,6 +103,16 @@ export function mapFirestoreContactDoc(
       typeof data.emailNotificationId === 'string' ? data.emailNotificationId : undefined,
     emailNotificationError:
       typeof data.emailNotificationError === 'string' ? data.emailNotificationError : undefined,
+    aiConsent: typeof data.aiConsent === 'boolean' ? data.aiConsent : undefined,
+    aiCategory:
+      data.aiCategory === 'job' ||
+      data.aiCategory === 'internship' ||
+      data.aiCategory === 'collaboration' ||
+      data.aiCategory === 'freelance' ||
+      data.aiCategory === 'general'
+        ? data.aiCategory
+        : undefined,
+    aiSummary: typeof data.aiSummary === 'string' ? data.aiSummary : undefined,
     createdAtMs: timestamps.createdAtMs,
     updatedAtMs: timestamps.updatedAtMs,
   };

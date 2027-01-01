@@ -178,12 +178,12 @@ export const MOODBOARD_PINS: MoodboardPin[] = [
 
 export const DEFAULT_PROFILE: ProfileData = {
   name: 'Krishna Ladva',
-  roleTitle: 'Aspiring AI Software Engineer | Developer | Tech Enthusiast',
-  heroHeadline: 'Learning, building and turning ideas into intelligent solutions.',
+  roleTitle: 'Aspiring AI Automation Specialist',
+  heroHeadline: 'Learning AI. Automating workflows. Building smarter solutions.',
   heroIntro:
-    "I'm a BCA graduate exploring artificial intelligence, software development and cloud technologies. I enjoy building practical applications, experimenting with new technologies and solving everyday problems through code.",
+    "I'm a BCA graduate exploring AI automation, software development and cloud technologies. I enjoy building intelligent applications, automating repetitive tasks and solving real-world problems through code.",
   aboutIntro:
-    'I am a Bachelor of Computer Applications (BCA) graduate (Class of 2026) from Swaminarayan University transitioning into Artificial Intelligence, software engineering, and cloud technologies. Driven by curiosity, problem-solving, and continuous learning, I build practical applications like ClinicQueue, LifeGrid, PortfolioAI, NextAura, and Pier-25. My previous experience in digital marketing and social media marketing remains a strong foundation in creativity, user empathy, and clear communication.',
+    "I'm a BCA graduate exploring AI automation, software development and cloud technologies. I'm passionate about building intelligent applications, automating repetitive tasks and solving real-world problems through technology.",
   dob: "25 September' 2005",
   location: 'Ahmedabad, Gujarat, India',
   phone: '+91 70436 02164',
@@ -199,13 +199,14 @@ export const DEFAULT_PROFILE: ProfileData = {
     graduationYear: '2026',
   },
   interests: [
-    'AI Application Development',
-    'Python & Software Engineering',
-    'Cloud Technologies (Firebase & GCP)',
-    'Full-Stack Web Systems',
+    'AI Automation & Workflows',
+    'AI Software Engineering',
+    'Generative AI & AI Agents',
+    'Cloud Computing (Firebase & GCP)',
   ],
   technicalSkills: [
     'Python',
+    'SQL (Learning)',
     'JavaScript',
     'TypeScript',
     'HTML and CSS',
@@ -218,8 +219,9 @@ export const DEFAULT_PROFILE: ProfileData = {
     'AI-assisted Development',
     'Firebase & Cloud Firestore',
     'Supabase',
-    'Google Cloud Platform (Learning)',
     'Application Deployment',
+    'AI Automation: n8n · Make · Zapier (Learning)',
+    'Google Cloud Platform (Learning)',
     'Digital Marketing & SEO (Previous)',
   ],
   strengths: [
@@ -379,6 +381,53 @@ export const SKILL_CATEGORIES: SkillCategoryGroup[] = [
         name: 'Canva and Canva AI',
         level: 'Practical Experience',
         context: 'Rapid visual prototyping, moodboards, presentation spreads, and UI storyboards.',
+      },
+    ],
+  },
+  {
+    id: 'currently-learning-automation',
+    title: 'Currently Learning — AI Automation & Cloud',
+    subtitle: 'Active learning interests (not yet client-production expertise) clearly separated from demonstrated skills',
+    skills: [
+      {
+        name: 'n8n',
+        level: 'Currently Learning',
+        context: 'Exploring visual node-based workflows, webhooks, and AI agent orchestration.',
+      },
+      {
+        name: 'Make',
+        level: 'Currently Learning',
+        context: 'Learning multi-step scenario routing and app-to-app automation fundamentals.',
+      },
+      {
+        name: 'Zapier',
+        level: 'Currently Learning',
+        context: 'Studying trigger-action automations for everyday productivity and form workflows.',
+      },
+      {
+        name: 'Python Automation',
+        level: 'Currently Learning',
+        context: 'Practicing Python scripts for data handling, file tasks, and lightweight API jobs.',
+      },
+      {
+        name: 'Gemini API',
+        level: 'Currently Learning',
+        context: 'Expanding beyond PortfolioAI basics into function calling and automated agent workflows.',
+      },
+      {
+        name: 'REST APIs',
+        level: 'Currently Learning',
+        context: 'Deepening hands-on comfort with webhooks, JSON payloads, auth headers, and integrations.',
+      },
+      {
+        name: 'AI Agents and LLMs',
+        level: 'Currently Learning',
+        context: 'Studying tool use, prompt chaining, structured outputs, and grounded reliability.',
+      },
+      {
+        name: 'Google Cloud',
+        level: 'Currently Learning',
+        context: 'Building on Firebase/Firestore fundamentals toward broader GCP services and deployment.',
       },
     ],
   },

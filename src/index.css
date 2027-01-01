@@ -17,6 +17,8 @@
   --portfolio-rose: #7e2853;
   --portfolio-lilac: #ded5ff;
   --portfolio-peach: #ffdfcc;
+  --portfolio-blue: #bbdafa;
+  --portfolio-mint: #c9ecd8;
 }
 
 @layer base {
@@ -295,11 +297,61 @@
   box-shadow: 2px 2px 0 var(--portfolio-ink);
 }
 
-/* Section band choreography */
+.scrapbook-marker-butter {
+  background: linear-gradient(transparent 56%, rgba(255, 241, 158, 0.92) 56%, rgba(255, 241, 158, 0.92) 96%, transparent 96%);
+  padding-inline: 0.14em;
+}
+
+.scrapbook-marker-pink {
+  background: linear-gradient(transparent 58%, rgba(246, 183, 203, 0.85) 58%, rgba(246, 183, 203, 0.85) 95%, transparent 95%);
+  padding-inline: 0.14em;
+}
+
+.scrapbook-marker-mint {
+  background: linear-gradient(transparent 58%, rgba(201, 236, 216, 0.9) 58%, rgba(201, 236, 216, 0.9) 95%, transparent 95%);
+  padding-inline: 0.14em;
+}
+
+.scrapbook-sticker {
+  border: 1px solid var(--portfolio-ink);
+  border-radius: 0.65rem;
+  box-shadow: 2px 3px 0 var(--portfolio-ink);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.scrapbook-sticker:hover {
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 5px 0 var(--portfolio-ink);
+}
+
+.washi-strip-mint {
+  pointer-events: none;
+  border: 1px solid rgba(41, 33, 43, 0.2);
+  background: repeating-linear-gradient(
+    -40deg,
+    rgba(201, 236, 216, 0.92) 0 6px,
+    rgba(255, 250, 240, 0.9) 6px 12px
+  );
+  box-shadow: 0 2px 5px rgba(41, 33, 43, 0.12);
+}
+
+.washi-strip-blue {
+  pointer-events: none;
+  border: 1px solid rgba(41, 33, 43, 0.2);
+  background: repeating-linear-gradient(
+    40deg,
+    rgba(187, 218, 250, 0.92) 0 6px,
+    rgba(255, 250, 240, 0.9) 6px 12px
+  );
+  box-shadow: 0 2px 5px rgba(41, 33, 43, 0.12);
+}
+
+/* Section band choreography (streamlined 9-band editorial flow) */
 #portfolio {
   background-color: var(--portfolio-lilac);
 }
 
+#showcase-deck,
 #moodboard {
   background-color: var(--portfolio-cream);
   overflow-x: clip;
@@ -326,9 +378,10 @@
 }
 
 #recently-learned {
-  background-color: var(--portfolio-peach);
+  background-color: transparent;
 }
 
+#engineering-proof,
 #github-activity {
   background-color: var(--portfolio-lilac);
 }
@@ -346,14 +399,14 @@
 }
 
 #social {
-  background-color: var(--portfolio-lilac);
+  background-color: transparent;
 }
 
 #contact {
   background-color: var(--portfolio-pink);
 }
 
-:is(#portfolio, #moodboard, #carousel-deck, #about, #skills, #experience, #learning-journey, #recently-learned, #github-activity, #ai-lab, #blog, #resume, #social, #contact) h2 {
+:is(#portfolio, #showcase-deck, #moodboard, #carousel-deck, #about, #skills, #experience, #learning-journey, #recently-learned, #engineering-proof, #github-activity, #ai-lab, #blog, #resume, #social, #contact) h2 {
   color: var(--portfolio-ink);
   font-size: clamp(2rem, 4vw, 3.6rem);
   line-height: 1.02;
@@ -416,5 +469,25 @@ img[alt="Pier 25 mobile homepage with its menu, table booking, and courtyard pho
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean recruiter print mode for Résumé */
+@media print {
+  header,
+  footer,
+  main > section:not(#resume),
+  .no-print {
+    display: none !important;
+  }
+  body,
+  #resume {
+    background: #ffffff !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+  #resume .paper-card {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
   }
 }

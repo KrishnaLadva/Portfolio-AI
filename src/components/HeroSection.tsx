@@ -7,6 +7,7 @@ import {
   Layers,
   LogIn,
   MessageSquareText,
+  Share2,
   Terminal,
 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -32,17 +33,18 @@ interface HeroSectionProps {
   onOpenAuth?: () => void;
   onOpenDashboard?: () => void;
   onOpenInbox?: () => void;
+  onOpenShareExport?: () => void;
 }
 
 const MARQUEE_ITEMS = [
-  'python & typescript',
-  'gemini api & ai workflows',
+  'ai automation & workflows',
+  'python, sql & typescript',
+  'gemini api & ai agents',
+  'n8n · make · zapier (learning)',
   'clinicqueue (in development)',
   'lifegrid smart calendar',
   'portfolioai platform',
-  'nextaura mern build',
   'cloud firestore & gcp',
-  'learning & building',
 ];
 
 export default function HeroSection({
@@ -59,6 +61,7 @@ export default function HeroSection({
   onOpenAuth,
   onOpenDashboard,
   onOpenInbox,
+  onOpenShareExport,
 }: HeroSectionProps) {
   const [imgError, setImgError] = useState(false);
   const [statusIndex, setStatusIndex] = useState(0);
@@ -89,20 +92,31 @@ export default function HeroSection({
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6"
             >
-              <p className="cover-kicker font-mono text-xs uppercase tracking-wider">
-                ~/krishna-ladva · ai &amp; software development
-              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <p className="cover-kicker font-mono text-xs uppercase tracking-wider">
+                  ~/krishna-ladva · ai automation &amp; software dev
+                </p>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#29212b] bg-[#c9ecd8] px-2.5 py-1 font-mono text-[11px] font-bold text-[#29212b] shadow-[2px_2px_0_#29212b] rotate-1">
+                  <span className="h-2 w-2 rounded-full bg-[#15803d]" aria-hidden="true" />
+                  <span>Open for roles · BCA &apos;{profile.education.graduationYear.slice(-2)}</span>
+                </span>
+              </div>
 
               <h1 className="cover-title">
                 <span>{profile.name.trim().split(/\s+/)[0]} </span>
                 <span>{profile.name.trim().split(/\s+/).slice(1).join(' ')}</span>
               </h1>
 
-              <p className="mt-3 text-sm font-semibold tracking-wide text-[#7e2853] sm:text-base">
-                {profile.roleTitle}
-              </p>
+              <div className="mt-3 space-y-1.5">
+                <p className="text-base font-bold tracking-wide text-[#7e2853] sm:text-lg">
+                  <span className="scrapbook-marker-pink">{profile.roleTitle}</span>
+                </p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#524656] sm:text-sm">
+                  AI Software Engineering &amp; Cloud Enthusiast
+                </p>
+              </div>
 
-              <p className="mt-2 font-handwritten text-2xl font-semibold text-[#29212b] sm:text-[26px]">
+              <p className="mt-2.5 font-handwritten text-2xl font-semibold text-[#29212b] sm:text-[26px]">
                 {profile.heroHeadline}
               </p>
 
@@ -132,78 +146,76 @@ export default function HeroSection({
                 </div>
               </div>
 
-              <p className="mt-3 max-w-xl rounded-xl border border-[#29212b]/15 bg-[#fffaf0]/90 px-4 py-2.5 text-base leading-relaxed text-[#524656] sm:text-[17px]">
+              <p className="mt-3.5 max-w-xl rounded-xl border border-[#29212b]/18 bg-[#fffaf0]/95 px-4 py-3 text-base leading-relaxed text-[#524656] shadow-[2px_3px_0_rgba(41,33,43,0.12)] sm:text-[17px]">
                 {profile.heroIntro}
               </p>
 
-              <SocialInlineLinks
-                variant="hero"
-                linkedinUrlOverride={profile.linkedinUrl}
-                className="mt-3.5"
-              />
-
-              <div className="mt-5 flex flex-wrap items-center gap-3 sm:gap-3.5">
+              {/* Primary Recruiter-First CTA Row */}
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <a
                   href="#portfolio"
                   className="paper-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0"
                 >
-                  <span>Explore projects</span>
+                  <span>Explore Projects</span>
                   <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-                <a className="cover-contact" href="#contact">
-                  Let&apos;s Connect ↗
                 </a>
                 <a
                   href={profile.resumePdfUrl}
                   download="Krishna_Ladva_Resume.pdf"
-                  className="paper-btn-secondary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold whitespace-nowrap shrink-0"
+                  className="scrapbook-sticker inline-flex items-center gap-2 bg-[#fff19e] px-5 py-2.5 text-sm font-bold text-[#29212b] whitespace-nowrap shrink-0"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <Download className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
                   <span>Download Résumé</span>
+                </a>
+                <a className="cover-contact whitespace-nowrap shrink-0" href="#contact">
+                  Let&apos;s Connect ↗
                 </a>
               </div>
 
-              {/* Secondary lightweight options */}
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                <a
-                  href="#learning-journey"
-                  className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853]"
-                >
-                  <Terminal className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
-                  <span>Learning Journey</span>
-                </a>
-                <a
-                  href="#carousel-deck"
-                  className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853]"
-                >
-                  <Layers className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
-                  <span>Visual Portfolio Deck</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={onOpenSavedBoard}
-                  className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853]"
-                >
-                  <Bookmark className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
-                  <span>My Saved Board ({savedCount})</span>
-                </button>
+              {/* Compact Scrapbook Utility Strip */}
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={onOpenAssistant}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#7e2853] underline decoration-[#7e2853]/45 underline-offset-4 transition-colors hover:text-[#29212b] hover:decoration-[#29212b]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b] bg-[#dfd1fa] px-3 py-1.5 text-[#29212b] shadow-[2px_2px_0_#29212b] transition-transform hover:-translate-y-0.5"
                 >
-                  <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
                   <span>Ask Portfolio AI</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={onOpenSavedBoard}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b] bg-white px-3 py-1.5 text-[#29212b] shadow-[2px_2px_0_#29212b] transition-transform hover:-translate-y-0.5"
+                >
+                  <Bookmark className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                  <span>Saved Board ({savedCount})</span>
+                </button>
+                {onOpenShareExport && (
+                  <button
+                    type="button"
+                    onClick={onOpenShareExport}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b] bg-[#f6b7cb]/70 px-3 py-1.5 text-[#29212b] shadow-[2px_2px_0_#29212b] transition-transform hover:-translate-y-0.5"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                    <span>Share &amp; Export</span>
+                  </button>
+                )}
+                <a
+                  href="#resume"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3 py-1.5 text-[#524656] transition-colors hover:border-[#29212b] hover:text-[#7e2853]"
+                >
+                  <Layers className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+                  <span>View Résumé Sheet</span>
+                </a>
                 {authReady && !userDisplayName && onOpenAuth && (
                   <button
                     type="button"
                     disabled={authLoading}
                     onClick={onOpenAuth}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3 py-1.5 text-[#524656] transition-colors hover:border-[#29212b] hover:text-[#7e2853] disabled:opacity-50"
                   >
                     <LogIn className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
-                    <span>Build Your Portfolio</span>
+                    <span>PortfolioAI Studio</span>
                   </button>
                 )}
                 {authReady && !userDisplayName && !onOpenAuth && onSignInWithGoogle && (
@@ -211,7 +223,7 @@ export default function HeroSection({
                     type="button"
                     disabled={authLoading}
                     onClick={onSignInWithGoogle}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#29212b] underline decoration-[#7e2853]/40 underline-offset-4 transition-colors hover:text-[#7e2853] hover:decoration-[#7e2853] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3 py-1.5 text-[#524656] transition-colors hover:border-[#29212b] hover:text-[#7e2853] disabled:opacity-50"
                   >
                     <LogIn className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
                     <span>{authLoading ? 'Signing in...' : 'Google Sign-In'}</span>
@@ -221,11 +233,11 @@ export default function HeroSection({
                   <button
                     type="button"
                     onClick={onOpenInbox}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#7e2853] underline decoration-[#7e2853]/45 underline-offset-4 transition-colors hover:text-[#29212b]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b] bg-[#f6b7cb] px-3 py-1.5 text-[#29212b] shadow-[2px_2px_0_#29212b] transition-transform hover:-translate-y-0.5"
                   >
-                    <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Inbox className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
                     <span>
-                      Owner Inbox{newInboxCount > 0 ? ` (${newInboxCount} new)` : ''}
+                      Owner Inbox{newInboxCount > 0 ? ` (${newInboxCount})` : ''}
                     </span>
                   </button>
                 )}
@@ -233,52 +245,38 @@ export default function HeroSection({
                   <button
                     type="button"
                     onClick={onOpenDashboard}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#524656] underline decoration-[#29212b]/30 underline-offset-4 transition-colors hover:text-[#7e2853]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3 py-1.5 text-[#524656] transition-colors hover:border-[#29212b] hover:text-[#7e2853]"
                   >
                     <span>Dashboard ({userDisplayName.split(' ')[0]})</span>
                   </button>
                 )}
               </div>
 
-              {/* Tactile Pinterest Scrapbook + Developer Desk Keepsakes */}
-              <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-3.5">
+              <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-[#29212b]/15 pt-4">
+                <SocialInlineLinks
+                  variant="hero"
+                  linkedinUrlOverride={profile.linkedinUrl}
+                />
                 <motion.a
-                  whileHover={{ y: -3, rotate: 0 }}
+                  whileHover={{ y: -2, rotate: 0 }}
                   href="#learning-journey"
-                  className="group paper-card-soft inline-flex w-fit items-center gap-2.5 bg-[#29212b] px-3.5 py-2.5 text-[#fffaf0]"
+                  className="group paper-card-soft inline-flex w-fit items-center gap-2 bg-[#29212b] px-3 py-1.5 text-[#fffaf0] -rotate-1"
                 >
-                  <Terminal className="h-4 w-4 text-[#fff19e]" aria-hidden="true" />
-                  <span className="font-mono text-xs text-[#fff19e]">
-                    goal: &quot;AI Software Engineer&quot;
+                  <Terminal className="h-3.5 w-3.5 text-[#fff19e]" aria-hidden="true" />
+                  <span className="font-mono text-[11px] text-[#fff19e]">
+                    goal: &quot;AI Automation Specialist&quot;
                   </span>
                 </motion.a>
-
                 <motion.a
-                  whileHover={{ y: -3, rotate: 0 }}
+                  whileHover={{ y: -2, rotate: 0 }}
                   href="#moodboard"
-                  className="group paper-card-soft inline-flex w-fit items-center gap-2.5 p-2 pr-3.5 -rotate-1"
+                  className="group inline-flex w-fit items-center gap-2 rounded-lg border border-[#29212b] bg-white px-2.5 py-1 shadow-[2px_2px_0_#29212b] rotate-1"
                 >
                   <img
                     src="/assets/aistudio/download__12__7ddfefb8.jpg"
                     alt="Minimalist line art drawing of hand, laptop, and coffee mug"
                     referrerPolicy="no-referrer"
-                    className="h-10 w-10 rounded-lg border border-[#29212b]/20 object-cover"
-                  />
-                  <span className="font-handwritten text-base font-semibold text-[#29212b] group-hover:text-[#7e2853]">
-                    sketchbook notes
-                  </span>
-                </motion.a>
-
-                <motion.a
-                  whileHover={{ y: -3, rotate: 0 }}
-                  href="#moodboard"
-                  className="group paper-card-soft inline-flex w-fit items-center gap-2.5 p-2 pr-3.5 rotate-1"
-                >
-                  <img
-                    src="/assets/aistudio/WhatsApp_Image_2026-11-18_at_3.17.08_PM_022084bd.jpeg"
-                    alt="Candid photo of Krishna smiling at an Ahmedabad cafe"
-                    referrerPolicy="no-referrer"
-                    className="h-10 w-10 rounded-lg border border-[#29212b]/20 object-cover"
+                    className="h-7 w-7 rounded-md border border-[#29212b]/20 object-cover"
                   />
                   <span className="font-handwritten text-base font-semibold text-[#29212b] group-hover:text-[#7e2853]">
                     visual diary →

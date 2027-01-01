@@ -11,6 +11,7 @@ const FOLDER_ACCENTS = [
   { bg: 'bg-[#fff19e]', tape: 'washi-strip-peach' },
   { bg: 'bg-[#ffdfcc]', tape: 'washi-strip-lilac' },
   { bg: 'bg-[#f6b7cb]', tape: 'washi-strip' },
+  { bg: 'bg-[#cdebd7]', tape: 'washi-strip-peach' },
 ];
 
 function getLevelBadgeStyle(level: SkillLevelLabel): string {
@@ -31,7 +32,7 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
     <MotionConfig reducedMotion="user">
       <section
         id="skills"
-        className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-16"
+        className="paper-dots-bg scroll-mt-24 border-b border-[#29212b] py-14"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -40,7 +41,7 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
                 capabilities &amp; learning stack
               </p>
               <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#29212b] sm:text-4xl">
-                Skills Across AI, Development &amp; Creativity
+                <span className="scrapbook-marker-mint">Skills</span> Across AI, Development &amp; Creativity
               </h2>
               <p className="mt-3 text-base text-[#524656]">
                 A transparent overview distinguishing hands-on project practice, foundational
@@ -70,10 +71,35 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
             </div>
           </div>
 
-          {/* 4 Paper-Craft Folder Cards in balanced 2x2 grid */}
-          <div className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2">
+          {/* Transparency Legend distinguishing demonstrated skills vs learning interests */}
+          <div className="mt-7 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#29212b]/25 bg-[#fffaf0] px-4 py-3 text-xs">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7e2853]">
+              Skill Legend:
+            </span>
+            {(
+              [
+                { label: 'Practical Experience', note: 'Built in projects' },
+                { label: 'Foundational Knowledge', note: 'Core understanding' },
+                { label: 'Currently Learning', note: 'Active study / exploration' },
+                { label: 'Previous Experience', note: 'Earlier marketing background' },
+              ] as const
+            ).map((item) => (
+              <span key={item.label} className="inline-flex items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center rounded-sm border border-[#29212b]/40 px-2 py-0.5 font-mono text-[10px] font-semibold ${getLevelBadgeStyle(item.label)}`}
+                >
+                  {item.label}
+                </span>
+                <span className="text-[11px] text-[#524656]">{item.note}</span>
+              </span>
+            ))}
+          </div>
+
+          {/* Paper-Craft Folder Cards */}
+          <div className="mt-7 grid grid-cols-1 gap-7 md:grid-cols-2">
             {SKILL_CATEGORIES.map((group, idx) => {
               const accent = FOLDER_ACCENTS[idx % FOLDER_ACCENTS.length];
+              const isLearningCard = group.id === 'currently-learning-automation';
               return (
                 <motion.div
                   key={group.id}
@@ -86,7 +112,9 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
                     delay: idx * 0.06,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className="paper-card relative flex flex-col overflow-hidden"
+                  className={`paper-card relative flex flex-col overflow-hidden ${
+                    isLearningCard ? 'md:col-span-2' : ''
+                  }`}
                 >
                   <span
                     aria-hidden="true"
@@ -94,21 +122,40 @@ export default function SkillsSection({ profile }: SkillsSectionProps) {
                   />
                   {/* Paper folder tab band */}
                   <div className={`${accent.bg} border-b border-[#29212b] px-6 py-4`}>
-                    <p className="font-mono text-[11px] font-semibold text-[#7e2853] tabular-nums">
-                      0{idx + 1}.
-                    </p>
-                    <h3 className="mt-0.5 font-editorial text-xl font-semibold text-[#29212b]">
-                      {group.title}
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-[11px] font-semibold text-[#7e2853] tabular-nums">
+                          0{idx + 1}.
+                        </p>
+                        <h3 className="mt-0.5 font-editorial text-xl font-semibold text-[#29212b]">
+                          {group.title}
+                        </h3>
+                      </div>
+                      {isLearningCard && (
+                        <span className="rounded-sm border border-[#29212b] bg-[#29212b] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#fff19e]">
+                          Learning Roadmap
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-1 text-xs text-[#524656]">{group.subtitle}</p>
                   </div>
 
                   <div className="flex-1 bg-white p-6">
-                    <dl className="space-y-4">
+                    <dl
+                      className={
+                        isLearningCard
+                          ? 'grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2'
+                          : 'space-y-4'
+                      }
+                    >
                       {group.skills.map((skill) => (
                         <div
                           key={skill.name}
-                          className="border-b border-[#29212b]/10 pb-3 last:border-b-0 last:pb-0"
+                          className={
+                            isLearningCard
+                              ? 'border-b border-[#29212b]/10 pb-3'
+                              : 'border-b border-[#29212b]/10 pb-3 last:border-b-0 last:pb-0'
+                          }
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <dt className="text-sm font-semibold text-[#29212b]">{skill.name}</dt>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, MessageSquareText, Send, X } from 'lucide-react';
+import { Loader2, MessageSquareText, RotateCcw, Send, X } from 'lucide-react';
 import type { ChatMessage, PortfolioProject, ProfileData } from '../types/portfolio';
 import { buildPortfolioContextPrompt } from '../utils/portfolioLogic';
 
@@ -11,10 +11,10 @@ interface AIAssistantDrawerProps {
 }
 
 const STARTER_QUESTIONS = [
-  'What is Krishna currently building?',
+  'What is Krishna currently building & learning?',
+  'What are her AI automation career goals?',
   'Show me her best development projects.',
-  'What makes her different?',
-  'What technologies is she learning?',
+  'How does her marketing background help in AI?',
 ];
 
 export default function AIAssistantDrawer({
@@ -27,14 +27,16 @@ export default function AIAssistantDrawer({
     {
       id: 'welcome',
       role: 'assistant',
-      content: `Hi! I'm ${profile.name}'s portfolio assistant. Ask me about her ClinicQueue and LifeGrid builds in development, PortfolioAI, NextAura, Python/AI learning journey, or previous digital marketing experience.`,
+      content: `Hi! I'm ${profile.name}'s portfolio assistant. Ask me about her path toward becoming an AI Automation Specialist & AI Software Engineer, her builds (ClinicQueue, LifeGrid, PortfolioAI, NextAura), what she's learning (n8n, Make, Zapier, Python, Gemini API), or her previous digital marketing experience.`,
     },
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [lastFailedQuestion, setLastFailedQuestion] = useState('');
   const [hideNearContactSubmit, setHideNearContactSubmit] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -88,35 +90,64 @@ export default function AIAssistantDrawer({
     return () => window.removeEventListener('keydown', handleKey);
   }, [open, onOpenChange]);
 
-  async function askQuestion(questionText: string) {
+  useEffect(() => {
+    if (!open) {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    }
+    return () => {
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, [open]);
+
+  async function askQuestion(questionText: string, options?: { isRetry?: boolean }) {
     const trimmed = questionText.trim();
     if (!trimmed || loading) return;
 
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      content: trimmed,
-    };
-    const updatedHistory = [...messages, userMsg];
-    setMessages(updatedHistory);
-    setInput('');
+    const isRetry = Boolean(options?.isRetry);
+    const updatedHistory = isRetry
+      ? messages
+      : [
+          ...messages,
+          {
+            id: `u-${Date.now()}`,
+            role: 'user' as const,
+            content: trimmed,
+          },
+        ];
+    if (!isRetry) {
+      setMessages(updatedHistory);
+      setInput('');
+    }
     setLoading(true);
     setError('');
+    setLastFailedQuestion('');
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 25_000);
 
     try {
       const contextPrompt = buildPortfolioContextPrompt(profile, projects);
       const response = await fetch('/api/ai/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           question: trimmed,
           history: updatedHistory,
           contextPrompt,
         }),
       });
-      const data = await response.json();
+      const data = (await response.json().catch(() => ({}))) as { reply?: string; error?: string };
       if (!response.ok) {
-        throw new Error(data.error || 'Could not reach AI Portfolio Assistant.');
+        throw new Error(data.error || `Assistant returned HTTP ${response.status}. Please retry.`);
       }
 
       setMessages((prev) => [
@@ -124,14 +155,28 @@ export default function AIAssistantDrawer({
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          content: data.reply,
+          content: data.reply || 'I could not generate a response right now.',
         },
       ]);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to reach the assistant right now.',
-      );
+      if (controller.signal.aborted && !timedOut) {
+        return;
+      }
+      setLastFailedQuestion(trimmed);
+      if (timedOut) {
+        setError('The assistant took longer than 25 seconds to reply. Please retry.');
+      } else if (err instanceof TypeError) {
+        setError('Network error while reaching the portfolio assistant. Check your connection and retry.');
+      } else {
+        setError(
+          err instanceof Error ? err.message : 'Unable to reach the assistant right now.',
+        );
+      }
     } finally {
+      window.clearTimeout(timeoutId);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setLoading(false);
     }
   }
@@ -235,8 +280,22 @@ export default function AIAssistantDrawer({
                 </div>
               )}
               {error && (
-                <div role="alert" className="rounded-xl border border-[#29212b] bg-[#FEF2F2] p-3 text-xs text-[#991B1B]">
-                  {error}
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#29212b] bg-[#FEF2F2] p-3 text-xs text-[#991B1B]"
+                >
+                  <span className="flex-1">{error}</span>
+                  {lastFailedQuestion && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => void askQuestion(lastFailedQuestion, { isRetry: true })}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#991B1B] bg-white px-2.5 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-[#FEE2E2] disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      Retry
+                    </button>
+                  )}
                 </div>
               )}
               <div ref={endRef} />
@@ -259,7 +318,7 @@ export default function AIAssistantDrawer({
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about ClinicQueue, PortfolioAI, Python, Gemini..."
+                  placeholder="Ask about AI automation, n8n/Make, PortfolioAI, Python..."
                   className="w-full rounded-lg border border-[#29212b]/40 bg-[#fffaf0] px-3.5 py-2.5 text-sm text-[#29212b] focus:border-[#7e2853] focus:outline-none"
                 />
                 <button

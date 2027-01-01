@@ -12,6 +12,8 @@ export type AppViewRoute =
   | { view: 'article'; slug: string }
   | { view: 'auth'; mode: 'login' | 'signup' | 'forgot-password' }
   | { view: 'dashboard' }
+  | { view: 'automation-lab' }
+  | { view: 'kl-automate'; toolId?: string }
   | { view: 'public-portfolio'; slugOrId: string };
 
 export function parseAppRoute(hash: string): AppViewRoute {
@@ -33,6 +35,16 @@ export function parseAppRoute(hash: string): AppViewRoute {
   }
   if (clean === '#/dashboard' || clean === '#dashboard') {
     return { view: 'dashboard' };
+  }
+  if (clean === '#/automation-lab' || clean === '#automation-lab') {
+    return { view: 'automation-lab' };
+  }
+  if (clean === '#/ai-tools' || clean === '#ai-tools') {
+    return { view: 'kl-automate' };
+  }
+  if (clean.startsWith('#/ai-tools/')) {
+    const toolId = clean.slice('#/ai-tools/'.length).trim();
+    return toolId ? { view: 'kl-automate', toolId } : { view: 'kl-automate' };
   }
   if (clean.startsWith('#/u/')) {
     const slugOrId = clean.slice('#/u/'.length).trim();

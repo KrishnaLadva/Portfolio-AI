@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   List,
   Loader2,
+  RotateCcw,
   Search,
   Sparkles,
   X,
@@ -71,37 +72,60 @@ export default function PortfolioBoard({
 
   const savedProjectCount = projects.filter((p) => savedPinIds.includes(p.id)).length;
 
+  const [lastFailedQuery, setLastFailedQuery] = useState('');
+
   async function runAISearch(queryText: string) {
     const trimmed = queryText.trim();
     if (!trimmed) {
       setAiRankedIds(null);
       setAiNote('');
       setAiError('');
+      setLastFailedQuery('');
       return;
     }
 
     setAiLoading(true);
     setAiError('');
+    setLastFailedQuery('');
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 20_000);
     try {
       const response = await fetch('/api/ai/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ query: trimmed, projects }),
       });
-      const data = await response.json();
+      const data = (await response.json().catch(() => ({}))) as {
+        matchedIds?: unknown;
+        discoveryNote?: unknown;
+        error?: string;
+      };
       if (!response.ok) {
-        throw new Error(data.error || 'Unable to run AI portfolio discovery.');
+        throw new Error(data.error || `AI search returned HTTP ${response.status}.`);
       }
-      setAiRankedIds(Array.isArray(data.matchedIds) ? data.matchedIds : []);
+      setAiRankedIds(Array.isArray(data.matchedIds) ? (data.matchedIds as string[]) : []);
       setAiNote(typeof data.discoveryNote === 'string' ? data.discoveryNote : '');
     } catch (err) {
-      setAiError(
-        err instanceof Error
-          ? err.message
-          : 'AI search is currently unavailable; showing instant keyword matches.',
-      );
+      setLastFailedQuery(trimmed);
+      if (timedOut) {
+        setAiError('AI search timed out after 20 seconds; showing instant keyword matches.');
+      } else if (err instanceof TypeError) {
+        setAiError('Network error reaching AI search; showing instant keyword matches.');
+      } else {
+        setAiError(
+          err instanceof Error
+            ? err.message
+            : 'AI search is currently unavailable; showing instant keyword matches.',
+        );
+      }
       setAiRankedIds(null);
     } finally {
+      window.clearTimeout(timeoutId);
       setAiLoading(false);
     }
   }
@@ -235,9 +259,20 @@ export default function PortfolioBoard({
         {aiError && (
           <div
             role="alert"
-            className="mt-5 paper-card-soft bg-[#fff19e] px-4 py-3 text-sm text-[#29212b]"
+            className="mt-5 paper-card-soft flex flex-wrap items-center justify-between gap-2 bg-[#fff19e] px-4 py-3 text-sm text-[#29212b]"
           >
-            {aiError}
+            <span>{aiError}</span>
+            {lastFailedQuery && (
+              <button
+                type="button"
+                disabled={aiLoading}
+                onClick={() => void runAISearch(lastFailedQuery)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#29212b] bg-white px-2.5 py-1 text-xs font-bold text-[#29212b] hover:bg-[#f6b7cb] disabled:opacity-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Retry AI Search
+              </button>
+            )}
           </div>
         )}
 

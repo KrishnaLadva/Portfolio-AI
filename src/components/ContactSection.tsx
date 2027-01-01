@@ -7,6 +7,8 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  Clock,
+  Copy,
   ExternalLink,
   Inbox,
   Loader2,
@@ -183,10 +185,12 @@ export default function ContactSection({ profile }: ContactSectionProps) {
 
   const [values, setValues] = useState<ContactFormValues>(INITIAL_VALUES);
   const [honeypot, setHoneypot] = useState('');
+  const [aiConsent, setAiConsent] = useState(false);
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
   const [submittedInfo, setSubmittedInfo] = useState<SubmittedConfirmation | null>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const formStartedAtRef = useRef<number>(Date.now());
   const submissionNonceRef = useRef<string>(
     `sub-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -263,6 +267,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
         website: honeypot,
         formStartedAt: formStartedAtRef.current,
         clientSubmissionId: submissionNonceRef.current,
+        aiConsent,
       });
 
       setSubmittedInfo({
@@ -281,6 +286,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
         email: user?.email ? user.email.slice(0, FIRESTORE_BOUNDS.emailMax) : '',
       });
       setHoneypot('');
+      setAiConsent(false);
       setErrors({});
       formStartedAtRef.current = Date.now();
       submissionNonceRef.current = `sub-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -369,37 +375,127 @@ export default function ContactSection({ profile }: ContactSectionProps) {
               let&apos;s collaborate
             </p>
             <h2 className="mt-1 font-editorial text-3xl font-semibold tracking-tight text-[#7e2853] sm:text-4xl [text-wrap:balance]">
-              Open for AI Engineering, Software Dev &amp; Technical Collaborations
+              Open for AI Automation Internships, Workflow Projects &amp; Collaborations
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#29212b]">
-              Looking for a curious BCA graduate building practical AI applications, React &amp;
-              TypeScript web systems, and cloud-backed tools? Send an enquiry anytime — no account
-              required.
+              Looking for an enthusiastic BCA graduate focused on AI automation, intelligent
+              applications, React &amp; TypeScript web systems, and cloud technologies? Send an
+              enquiry anytime — no account required.
             </p>
 
-            <div className="mt-8 space-y-4 border-t border-[#29212b]/20 pt-6">
-              <a
-                href={`mailto:${profile.email}`}
-                className="flex items-center gap-3 text-sm font-semibold text-[#29212b] hover:text-[#7e2853]"
-              >
-                <Mail className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
-                <span>{profile.email}</span>
-              </a>
+            <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#29212b] bg-[#c9ecd8] px-3 py-1.5 font-mono text-[11px] font-bold text-[#29212b] shadow-[2px_2px_0_#29212b] -rotate-1">
+              <Clock className="h-3.5 w-3.5 text-[#7e2853]" aria-hidden="true" />
+              <span>Typically replies within 24 hours</span>
+            </div>
+
+            {/* Quick Enquiry Opportunity Stickers (mapped to valid existing ENQUIRY_PURPOSES) */}
+            <div className="mt-6">
+              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#7e2853]">
+                Open Opportunities
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {(
+                  [
+                    {
+                      label: 'AI Automation Internship',
+                      purpose: 'Internship Opportunity',
+                      subject: 'AI Automation Internship',
+                    },
+                    {
+                      label: 'Workflow Automation Project',
+                      purpose: 'AI/ML Project',
+                      subject: 'Workflow Automation Project',
+                    },
+                    {
+                      label: 'AI Development',
+                      purpose: 'Software Development',
+                      subject: 'AI Development Opportunity',
+                    },
+                    {
+                      label: 'Technical Collaboration',
+                      purpose: 'Technical Collaboration',
+                      subject: 'Technical Collaboration',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const isActive =
+                    values.collaborationType === item.purpose &&
+                    values.subject === item.subject;
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        setValues((prev) => ({
+                          ...prev,
+                          collaborationType: item.purpose,
+                          subject: item.subject,
+                        }));
+                        document.getElementById('contact-message')?.focus();
+                      }}
+                      className={`rounded-lg border border-[#29212b] px-3 py-1.5 text-xs font-bold transition-transform hover:-translate-y-0.5 ${
+                        isActive
+                          ? 'bg-[#29212b] text-[#fff19e] shadow-[2px_2px_0_#7e2853]'
+                          : 'bg-white text-[#29212b] shadow-[2px_2px_0_#29212b] hover:bg-[#fff19e]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-3.5 border-t border-[#29212b]/20 pt-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="flex items-center gap-2.5 text-sm font-semibold text-[#29212b] hover:text-[#7e2853]"
+                >
+                  <Mail className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
+                  <span>{profile.email}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(profile.email);
+                      setCopiedEmail(true);
+                      window.setTimeout(() => setCopiedEmail(false), 2200);
+                    } catch {
+                      // Ignore clipboard failures in restricted contexts
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#29212b] bg-[#fffaf0] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#29212b] shadow-[1px_2px_0_#29212b] hover:bg-[#fff19e]"
+                >
+                  {copiedEmail ? (
+                    <Check className="h-3 w-3 text-[#15803d]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-[#7e2853]" aria-hidden="true" />
+                  )}
+                  <span>{copiedEmail ? 'Copied!' : 'Copy'}</span>
+                </button>
+              </div>
               <a
                 href={`tel:${profile.phone.replace(/\s+/g, '')}`}
-                className="flex items-center gap-3 text-sm font-semibold text-[#29212b] hover:text-[#7e2853]"
+                className="flex items-center gap-2.5 text-sm font-semibold text-[#29212b] hover:text-[#7e2853]"
               >
                 <Phone className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
                 <span className="tabular-nums">{profile.phone}</span>
               </a>
-              <div className="flex items-center gap-3 text-sm text-[#524656]">
+              <div className="flex items-center gap-2.5 text-sm text-[#524656]">
                 <MapPin className="h-4 w-4 text-[#7e2853]" aria-hidden="true" />
                 <span>{profile.location}</span>
               </div>
-              <SocialInlineLinks
-                variant="contact"
-                linkedinUrlOverride={profile.linkedinUrl}
-              />
+              <div id="social" className="scroll-mt-24 pt-1">
+                <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#7e2853]">
+                  Find Me Elsewhere
+                </p>
+                <SocialInlineLinks
+                  variant="contact"
+                  linkedinUrlOverride={profile.linkedinUrl}
+                />
+              </div>
             </div>
 
             {/* Tactile Pinterest Keepsake Card */}
@@ -785,7 +881,7 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                       if (errors.subject) setErrors({ ...errors, subject: undefined });
                     }}
                     aria-invalid={Boolean(errors.subject)}
-                    placeholder="e.g., AI Engineering Internship or React/Firebase Collaboration"
+                    placeholder="e.g., AI Automation Internship or Workflow Automation Project"
                     className="mt-1.5 w-full rounded-lg border border-[#29212b]/40 bg-white px-3.5 py-2.5 text-sm text-[#29212b] focus:border-[#7e2853] focus:outline-none"
                   />
                   {errors.subject && (
@@ -825,11 +921,25 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                 </div>
               </div>
 
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#29212b]/25 bg-[#fffaf0] p-3 text-xs text-[#524656]">
+                <input
+                  type="checkbox"
+                  checked={aiConsent}
+                  onChange={(e) => setAiConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#7e2853]"
+                />
+                <span>
+                  <strong className="text-[#29212b]">Optional AI triage:</strong> Allow an automated category &amp;
+                  short summary of my message to help Krishna organize enquiries faster. No automated reply will be
+                  sent to you.
+                </span>
+              </label>
+
               {/* Submit Row marked with #contact-submit-zone so floating Ask AI tucks away cleanly */}
               <div
                 id="contact-submit-zone"
                 data-contact-submit-zone="true"
-                className="mt-6 flex flex-wrap items-center justify-between gap-3"
+                className="mt-5 flex flex-wrap items-center justify-between gap-3"
               >
                 <a
                   href={`mailto:${profile.email}?subject=${encodeURIComponent(
@@ -1088,7 +1198,21 @@ export default function ContactSection({ profile }: ContactSectionProps) {
                                   <span>Important</span>
                                 </span>
                               )}
+                              {isAdmin && msg.aiCategory && (
+                                <span
+                                  title={msg.aiSummary || 'AI triage category (generated with visitor consent)'}
+                                  className="inline-flex items-center gap-1 rounded border border-[#29212b] bg-[#dfd1fa] px-2 py-0.5 text-[11px] font-semibold uppercase text-[#29212b]"
+                                >
+                                  AI: {msg.aiCategory}
+                                </span>
+                              )}
                             </div>
+
+                            {isAdmin && msg.aiSummary && (
+                              <p className="rounded-md border border-[#29212b]/20 bg-[#dfd1fa]/35 px-2.5 py-1.5 text-[11px] text-[#433747]">
+                                <strong>AI Triage Summary:</strong> {msg.aiSummary}
+                              </p>
+                            )}
 
                             <h4 className="font-editorial text-lg font-semibold text-[#29212b]">
                               {msg.subject || msg.purpose}
