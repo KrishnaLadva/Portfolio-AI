@@ -239,6 +239,37 @@ function contactRoute(handler: (req: express.Request, res: express.Response) => 
   };
 }
 
+// Optional, best-effort delivery audit. Never forward visitor content or tokens.
+async function auditEnquiry(referenceId: string, storage: 'server' | 'client' | 'email-only', emailStatus: string) {
+  const endpoint = process.env.N8N_WEBHOOK_URL?.trim();
+  const secret = process.env.N8N_WEBHOOK_SECRET?.trim();
+  if (!endpoint || !secret) return;
+  try {
+    const url = new URL(endpoint);
+    if (url.protocol !== 'https:' || url.pathname !== '/webhook/kl-smart-enquiry') {
+      console.warn('n8n: expected HTTPS production webhook for kl-smart-enquiry');
+      return;
+    }
+    const response = await fetch(url, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
+      headers: { 'Content-Type': 'application/json', 'X-Webhook-Secret': secret },
+      body: JSON.stringify({ event: 'contact.received', referenceId, storage, emailStatus }),
+    });
+    if (!response.ok) {
+      console.warn('n8n webhook failed', referenceId, response.status);
+      return;
+    }
+    const result = await response.json() as { referenceId?: string; review?: boolean };
+    if (result.referenceId !== referenceId || typeof result.review !== 'boolean') {
+      console.warn('Unexpected n8n response', referenceId);
+      return;
+    }
+    console.info('n8n enquiry', referenceId, result.review ? 'review required' : 'ok');
+  } catch {
+    console.warn('n8n unavailable or invalid response', referenceId);
+  }
+}
+
 app.post('/api/contact', contactRoute(async (req, res) => {
   const rate = contactGuard.checkRateLimit(getClientIp(req));
   if (!rate.allowed) {
@@ -310,6 +341,7 @@ app.post('/api/contact', contactRoute(async (req, res) => {
       });
       return;
     }
+    void auditEnquiry(referenceId, 'email-only', result.status);
     console.info('Contact: email accepted without Firestore', referenceId);
     contactGuard.recordSubmission(input, referenceId);
     res.status(202).json({
@@ -388,6 +420,7 @@ app.post('/api/contact', contactRoute(async (req, res) => {
     sentKeyCache: contactGuard.sentEmailCache,
   });
 
+  void auditEnquiry(referenceId, 'server', emailRes.status);
   console.info("Contact: saved, email status", referenceId, emailRes.status);
   await docRef
     .update({
@@ -453,6 +486,7 @@ app.post('/api/contact/notify', contactRoute(async (req, res) => {
     sentKeyCache: contactGuard.sentEmailCache,
   });
 
+  void auditEnquiry(referenceId, 'client', emailRes.status);
   console.info("Contact: verified email status", referenceId, emailRes.status);
   res.json({
     ok: true,
